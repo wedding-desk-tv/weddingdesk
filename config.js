@@ -1,0 +1,18 @@
+// ▼ 설치안내를 보고 따옴표 안에 값을 붙여 넣으세요.
+self.WD_CONFIG = {
+  // 1) 서버(Apps Script 웹 앱) 주소  예: 'https://script.google.com/macros/s/AKfy..../exec'
+  API: '',
+
+  // 2) 알림용 Firebase 설정 — Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹) → firebaseConfig 값
+  FIREBASE: {
+    apiKey: '',
+    authDomain: '',
+    projectId: '',
+    storageBucket: '',
+    messagingSenderId: '',
+    appId: ''
+  },
+
+  // 3) 웹 푸시 인증서 공개 키 — 프로젝트 설정 → 클라우드 메시징 → 웹 푸시 인증서 → 키 쌍
+  VAPID_KEY: ''
+};
