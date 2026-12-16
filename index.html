@@ -77,6 +77,9 @@ textarea.i{min-height:76px;resize:vertical}
 .pre{white-space:pre-wrap;word-break:break-word}
 .back{background:none;border:0;color:var(--pinkInk);font-size:13px;font-weight:700;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:2px;min-height:32px}
 .hidden{display:none!important}
+.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #f1e6e9;cursor:pointer}.ck:last-child{border-bottom:0}
+.ck input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--accent)}
+.ck.mgr span{font-weight:500}
 .nav .in.four{grid-template-columns:repeat(4,1fr)}
 .qcard{background:#fff;border-radius:14px;padding:14px 16px;margin:10px 12px 0}
 .qcard .q{font-weight:700;margin-bottom:8px}.qcard .q .req{color:var(--bad);font-weight:700;margin-left:2px}
@@ -275,26 +278,36 @@ async function logout(){ try { const t = store.get('wd_push'); if (t) await api(
 /* ── 직원: 내 예식 ── */
 async function renderMyList(){
   loading();
-  const r = await api('myEvents');
+  const [r, hd] = await Promise.all([api('myEvents'), api('homeDocs').catch(() => ({ docs: [] }))]);
+  const docs = hd.docs || [];
   const todo = r.events.filter(e => e.started && !e.reported);
-  const items = r.events.filter(e => !(e.started && !e.reported)).map(e => {
+  const rest = r.events.filter(e => !(e.started && !e.reported));
+  const row = e => {
     let badge;
     if (e.started && e.reported) badge = '<span class="pill ok">마무리 완료</span>';
+    else if (e.past) badge = '<span class="pill gray">지난 예식</span>';
     else if (!e.published) badge = '<span class="pill gray">준비 중</span>';
+    else if (e.today && e.arriveAt) badge = '<span class="pill ok">도착 ' + esc(hm(e.arriveAt).split(' ')[1]) + '</span>';
+    else if (e.today && e.departAt) badge = '<span class="pill blue">이동 중</span>';
     else if (e.confirmed) badge = '<span class="pill ok">확인 완료</span>';
     else if (e.changedSince) badge = '<span class="pill bad">변경됨 · 다시 확인</span>';
     else badge = '<span class="pill bad">확인 필요</span>';
+    const att = (e.departAt || e.arriveAt) ? ' · 출발 ' + esc(e.departAt ? hm(e.departAt).split(' ')[1] : '—') + ' / 도착 ' + esc(e.arriveAt ? hm(e.arriveAt).split(' ')[1] : '—') : '';
     const inner = '<div><div class="d">' + esc(md(e.date, e.day)) + ' ' + esc(e.time) + ' <span class="pill w" style="background:var(--soft)">' + dday(e.date) + '</span></div>' +
-      '<div class="p">' + esc(e.place) + (e.role ? ' · <b style="color:var(--accent)">' + esc(e.role) + '</b>' : '') + '</div></div>' + badge;
+      '<div class="p">' + esc(e.place) + (e.role ? ' · <b style="color:var(--accent)">' + esc(e.role) + '</b>' : '') + att + '</div></div>' + badge;
     return e.published ? '<a class="item" href="#/e/' + encodeURIComponent(e.id) + '">' + inner + '</a>' : '<div class="item" style="opacity:.7">' + inner + '</div>';
-  }).join('');
+  };
+  const up = rest.filter(e => !e.past).map(row).join('');
+  const past = rest.filter(e => e.past).reverse().map(row).join('');
   $app.innerHTML = demoBar() + '<div class="wrap">' +
     '<div class="top"><div class="bar"><span>[Wedding Desk] 내 예식</span><button class="back" onclick="logout()">로그아웃</button></div>' +
-    '<h1>' + esc(ME.name) + '님 (' + esc(ME.code) + ')</h1><div class="sub">배정된 예식과 예식 카드를 확인하세요</div></div>' + pushBanner() +
+    '<h1>' + esc(ME.name) + '님</h1><div class="sub">배정된 예식과 예식 카드를 확인하세요</div></div>' + pushBanner() +
     (todo.length ? '<div class="dhead" style="color:var(--bad)">마무리할 예식 · 예식장 정보를 입력해 주세요</div><div class="list" style="margin-top:8px">' + todo.map(e =>
-      '<a class="item" href="#/r/' + encodeURIComponent(e.id) + '" style="border-color:var(--softLine)"><div><div class="d">' + esc(md(e.date, e.day)) + ' ' + esc(e.time) + '</div><div class="p">' + esc(e.place) + '</div></div><span class="pill bad">정보 입력 필요</span></a>').join('') + '</div>' : '') +
-    (items ? (todo.length ? '<div class="dhead">예식</div>' : '') + '<div class="list">' + items + '</div>' : (todo.length ? '' : '<div class="center">배정된 예식이 아직 없어요</div>')) +
+      '<a class="item" href="#/' + (e.published ? 'e' : 'r') + '/' + encodeURIComponent(e.id) + '" style="border-color:var(--softLine)"><div><div class="d">' + esc(md(e.date, e.day)) + ' ' + esc(e.time) + '</div><div class="p">' + esc(e.place) + '</div></div><span class="pill bad">정보 입력 필요</span></a>').join('') + '</div>' : '') +
+    '<div class="dhead">오늘 · 다가오는 예식</div>' + (up ? '<div class="list" style="margin-top:8px">' + up + '</div>' : '<div class="center" style="padding:24px">다가오는 예식이 없어요</div>') +
+    (past ? '<div class="dhead">지난 예식 · 2주 동안 다시 볼 수 있어요</div><div class="list" style="margin-top:8px">' + past + '</div>' : '') +
     '<p class="tiny muted" style="margin:16px">「준비 중」은 관리자가 예식 카드를 컨펌하면 열려요.</p>' +
+    (docs.length ? '<div class="sec"><h2>자료실</h2><div class="stack">' + docs.map(d => fileRow({ n: d.name, u: d.url })).join('') + '</div></div>' : '') +
     '</div>' + navBar('my');
 }
 
@@ -303,21 +316,57 @@ async function renderStaffCard(id){
   loading('예식 카드를 여는 중…');
   const r = await api('viewCard', { id });
   const c = r.card;
-  let confirmed = !!(r.log && r.log.confirmAt);
-  const assigned = r.assigned !== undefined ? r.assigned : (c.team || []).some(t => t.code === ME.code);
+  const assigned = r.assigned !== undefined ? r.assigned : (c.team || []).some(t => t.me);
+  const checks = r.checks || [];
+  const got = {}; ((r.log && r.log.checks) || []).forEach(k => { got[k] = true; });
+  r.attend = r.attend || {};
   const draw = () => {
-    $app.innerHTML = demoBar() + '<div class="wrap">' + cardHtml(c, { myCode: ME.code, myRole: r.myRole, back: '#/my' }) + '</div>' +
-      (assigned ? '<div class="bottom"><div class="in">' + (r.started
-        ? (r.reported ? '<a class="btn line" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="#/r/' + encodeURIComponent(id) + '">예식장 정보 수정 (마무리 완료)</a>' : '<a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="#/r/' + encodeURIComponent(id) + '">예식장 정보 입력하고 마무리</a>')
-        : confirmed
-        ? '<div class="done">확인 완료 · ' + esc(hm(r.log.confirmAt)) + '</div>'
-        : '<button class="btn" id="cf">내용 확인했어요</button>') + '</div></div>' : '');
-    const b = document.getElementById('cf');
-    if (b) b.onclick = async () => {
-      b.disabled = true;
-      try { const x = await api('confirmRead', { id }); r.log = x.log; confirmed = true; draw(); toast('확인했어요. 감사합니다!'); }
-      catch(e){ b.disabled = false; toast(e.message); }
+    const confirmed = !!(r.log && r.log.confirmAt);
+    const checkedDone = !!(r.log && r.log.checkAt) || !checks.length;
+    const nDone = checks.filter(x => got[x.id]).length;
+    const ckRow = x => {
+      let extra = '';
+      if (x.id === 'm_cards' && r.teamStatus) { const t = r.teamStatus.filter(y => !y.isManager); extra = ' <span class="tiny muted">(지금 ' + t.filter(y => y.confirmAt).length + '/' + t.length + '명 확인)</span>'; }
+      return '<label class="ck' + (x.mgr ? ' mgr' : '') + '"><input type="checkbox" data-ck="' + esc(x.id) + '"' + (got[x.id] ? ' checked' : '') + (checkedDone ? ' disabled' : '') + '><span>' + esc(x.text) + extra + '</span></label>';
     };
+    // 「내용 확인했어요」를 누른 뒤에만 체크 항목이 보여요
+    const ckHtml = (assigned && confirmed && checks.length) ? '<div class="sec ' + (checkedDone ? '' : 'soft') + '" id="ckSec"><h2>출발 전 체크 <span class="pill ' + (checkedDone ? 'ok' : 'bad') + '">' + (checkedDone ? '완료 · ' + esc(hm(r.log.checkAt)) : nDone + ' / ' + checks.length) + '</span></h2>' +
+      (checks.some(x => !x.mgr) ? checks.filter(x => !x.mgr).map(ckRow).join('') : '') +
+      (checks.some(x => x.mgr) ? '<div class="lbl" style="margin-top:12px">담당 매니저 체크</div>' + checks.filter(x => x.mgr).map(ckRow).join('') : '') + '</div>' : '';
+    const at = r.attend;
+    // 출발·도착은 예식 당일에만, 대표 제외
+    const attHtml = r.attendOn ? '<div class="sec soft"><h2>출발 · 도착 기록 <span class="pill acc">오늘</span></h2>' +
+      '<div class="grid2 small"><div><span class="muted">출발</span><br><b style="font-size:18px">' + esc(at.departAt ? hm(at.departAt).split(' ')[1] : '—') + '</b></div><div><span class="muted">도착</span> <span class="tiny muted">(기준 ' + esc(c.arrive || '—') + ')</span><br><b style="font-size:18px">' + esc(at.arriveAt ? hm(at.arriveAt).split(' ')[1] : '—') + '</b>' + (at.late !== null && at.late !== undefined && at.late > 0 ? ' <b style="color:var(--bad)">' + at.late + '분 늦음</b>' : '') + '</div></div>' +
+      '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn' + (at.departAt ? ' line' : '') + '" id="dep2" style="flex:1"' + (at.departAt ? ' disabled' : '') + '>🚗 ' + (at.departAt ? '출발함' : '현장으로 출발') + '</button><button class="btn' + (at.arriveAt || !at.departAt ? ' line' : '') + '" id="arr2" style="flex:1"' + (at.arriveAt || !at.departAt ? ' disabled' : '') + '>📍 ' + (at.arriveAt ? '도착함' : '현장 도착') + '</button></div></div>' : '';
+    const ts = r.teamStatus ? '<div class="sec"><h2>팀 현황 <span class="tiny muted">담당 매니저용</span></h2>' + r.teamStatus.map(t =>
+      '<div class="team"><div><b>' + esc(t.label) + '</b> <span class="tiny muted">' + esc(t.role || '역할 미정') + (t.isManager ? ' · 담당' : '') + '</span><div class="tiny">' +
+      (t.confirmAt ? '<span style="color:var(--ok)">카드 확인 ' + esc(hm(t.confirmAt)) + '</span> · 체크 ' + (t.checkAt ? t.checked + '/' + t.need : '<span style="color:var(--bad)">아직</span>') : t.viewed ? '열람 ' + esc(hm(t.viewed)) + ' · <span style="color:var(--bad)">확인 안 함</span>' : '<span style="color:var(--bad)">카드 아직 안 봄</span>') +
+      (t.isRep ? '' : '<br>출발 ' + esc(t.departAt ? hm(t.departAt).split(' ')[1] : '—') + ' · 도착 ' + esc(t.arriveAt ? hm(t.arriveAt).split(' ')[1] : '—') + (t.late !== null && t.late > 0 ? ' <b style="color:var(--bad)">' + t.late + '분 늦음</b>' : '')) +
+      '</div></div>' + (t.arriveAt ? '<span class="pill ok">도착</span>' : t.departAt ? '<span class="pill blue">이동 중</span>' : t.confirmAt ? '<span class="pill ok">확인</span>' : '<span class="pill bad">미확인</span>') + '</div>').join('') + '</div>' : '';
+
+    let bottom = '';
+    const linkBtn = (href, text, line) => '<a class="btn' + (line ? ' line' : '') + '" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="' + href + '">' + text + '</a>';
+    if (assigned) {
+      if (!confirmed && !r.started) bottom = '<button class="btn" id="cf">내용 확인했어요</button>';
+      else if (confirmed && !checkedDone && !r.started) bottom = '<button class="btn" id="ckb"' + (nDone < checks.length ? ' disabled' : '') + '>' + (nDone < checks.length ? '출발 전 체크 ' + nDone + '/' + checks.length + ' · 위에서 모두 체크해 주세요' : '체크 완료') + '</button>';
+      else if (r.attendOn && !at.departAt) bottom = '<button class="btn" id="dep">🚗 현장으로 출발</button>';
+      else if (r.attendOn && !at.arriveAt) bottom = '<button class="btn" id="arr">📍 현장 도착했어요</button>';
+      else if (r.started && !r.reported) bottom = linkBtn('#/r/' + encodeURIComponent(id), '예식장 정보 입력하고 마무리');
+      else if (r.started && r.reported) bottom = linkBtn('#/r/' + encodeURIComponent(id), '예식장 정보 수정 (마무리 완료)', true);
+      else if (at.arriveAt) bottom = '<div class="done">현장 도착 · ' + esc(hm(at.arriveAt)) + '</div>';
+      else bottom = '<div class="done">확인·체크 완료' + (checkedDone && r.log && r.log.checkAt ? ' · ' + esc(hm(r.log.checkAt)) : '') + '</div>';
+    }
+    $app.innerHTML = demoBar() + '<div class="wrap">' + cardHtml(c, { mine: true, myRole: r.myRole, back: '#/my' }) + ts + ckHtml + attHtml + '</div>' +
+      (bottom ? '<div class="bottom"><div class="in">' + bottom + '</div></div>' : '');
+    document.querySelectorAll('[data-ck]').forEach(el => el.onchange = () => { got[el.dataset.ck] = el.checked; const y = window.scrollY; draw(); window.scrollTo(0, y); });
+    const go = (elId, fn) => { const b = document.getElementById(elId); if (b) b.onclick = async () => { b.disabled = true; try { await fn(); } catch(e){ b.disabled = false; toast(e.message); } }; };
+    go('cf', async () => { const x = await api('confirmRead', { id }); r.log = x.log; if (x.checks) { checks.length = 0; x.checks.forEach(k => checks.push(k)); } draw(); toast('확인했어요. 이제 출발 전 체크를 해 주세요'); const sec = document.getElementById('ckSec'); if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    go('ckb', async () => { const x = await api('saveChecks', { id, checks: checks.filter(k => got[k.id]).map(k => k.id) }); r.log = Object.assign({}, r.log, x.log); draw(); toast('출발 전 체크 완료!'); });
+    const depFn = async () => { if (!confirm('지금 현장으로 출발하시나요?')) throw new Error('취소했어요'); const x = await api('depart', { id }); r.attend = x.attend; draw(); toast('출발 시간이 기록됐어요. 조심히 오세요!'); };
+    const arrFn = async () => { if (!confirm('현장에 도착하셨나요?')) throw new Error('취소했어요'); const x = await api('arrive', { id }); r.attend = x.attend; draw(); toast('도착 시간이 기록됐어요'); };
+    go('dep2', depFn); go('arr2', arrFn);
+    go('dep', async () => { if (!confirm('지금 현장으로 출발하시나요?')) throw new Error('취소했어요'); const x = await api('depart', { id }); r.attend = x.attend; draw(); toast('출발 시간이 기록됐어요. 조심히 오세요!'); });
+    go('arr', async () => { if (!confirm('현장에 도착하셨나요?')) throw new Error('취소했어요'); const x = await api('arrive', { id }); r.attend = x.attend; draw(); toast('도착 시간이 기록됐어요'); });
   };
   draw();
 }
@@ -329,18 +378,20 @@ function cardHtml(c, o){
   const s = [];
   s.push('<div class="top"><div class="bar">' + (o.back ? '<a class="back" href="' + o.back + '">‹ 목록</a>' : '<span>[Wedding Desk] 예식 카드</span>') + '<span class="pill w">' + dday(c.date) + '</span></div>' +
     '<h1>' + esc(md(c.date, c.day)) + ' ' + esc(c.time) + ' 예식</h1><div class="sub">' + esc(c.venue) + '</div>' +
-    (has(c.transit) ? '<div class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px">' + ICON.train + esc(c.transit) + '</div>' : '') +
-    ((has(c.gather) || has(c.opTime)) ? '<div class="chips">' +
-      (has(c.gather) ? '<div class="chip"><small>집합</small><b>' + esc(c.gather) + '</b></div>' : '') +
+    '<div class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap">' + (has(c.transit) ? ICON.train + esc(c.transit) + ' · ' : '') +
+      '<a href="https://map.naver.com/p/search/' + encodeURIComponent(c.address || c.venue) + '" target="_blank" rel="noopener" style="color:var(--pinkInk);font-weight:700">지도 열기</a></div>' +
+    (c.manager ? '<div class="small" style="margin-top:4px">담당: <b>' + esc(c.manager.label || '') + '</b></div>' : '') +
+    ((has(c.arrive) || has(c.gather) || has(c.opTime)) ? '<div class="chips">' +
+      ((has(c.arrive) || has(c.gather)) ? '<div class="chip"><small>현장 도착' + (has(c.arrive) ? ' (예식 ' + (c.arriveMin || 75) + '분 전)' : '') + '</small><b>' + esc([c.arrive, c.gather].filter(has).join(' · ')) + '</b></div>' : '') +
       (has(c.opTime) ? '<div class="chip"><small>축의대 운영</small><b>' + esc(c.opTime) + '</b></div>' : '') + '</div>' : '') +
     '</div>');
 
   if (team.length) {
     const mine = o.myRole || '';
-    s.push('<div class="sec soft">' + (o.myCode ? '<div class="lbl">내 역할</div><div style="font-size:18px;font-weight:700">' + esc(mine || '역할 미정') + '</div>' : '<div class="lbl">역할 배치</div>') +
+    s.push('<div class="sec soft">' + (o.mine ? '<div class="lbl">내 역할</div><div style="font-size:18px;font-weight:700">' + esc(mine || '역할 미정') + '</div>' : '<div class="lbl">역할 배치</div>') +
       '<div class="grid2 small" style="margin-top:8px">' + team.map(t => {
-        const me = t.code === o.myCode;
-        return '<div><span style="color:' + (me ? 'var(--accent);font-weight:700' : 'var(--sub)') + '">' + esc(t.role || '역할 미정') + '</span> ' + (me ? '<b>' + esc(t.code) + ' (나)</b>' : esc(t.code)) + '</div>';
+        const me = !!t.me, lab = t.label || t.code || '';
+        return '<div><span style="color:' + (me ? 'var(--accent);font-weight:700' : 'var(--sub)') + '">' + esc(t.role || '역할 미정') + '</span> ' + (me ? '<b>' + esc(lab) + ' (나)</b>' : esc(lab)) + (t.isManager ? ' <span class="pill acc" style="font-size:10px;padding:0 6px">담당</span>' : '') + '</div>';
       }).join('') + '</div></div>');
   }
 
@@ -352,7 +403,10 @@ function cardHtml(c, o){
       ((has(c.ledger) || has(c.seal)) ? '<div class="small" style="margin-top:8px"><span class="muted">장부·밀봉</span> ' + esc([c.ledger, c.seal].filter(has).join(' · ')) + '</div>' : '') +
       (has(c.settleNote) ? '<div style="margin-top:8px"><span class="tiny muted">특이사항</span><div class="pre">' + esc(c.settleNote) + '</div></div>' : '') + '</div>');
   }
-  if (has(c.ticket)) s.push('<div class="sec"><h2>식권</h2><div class="pre">' + esc(c.ticket) + '</div></div>');
+  const tk = [['신부측 식권', c.ticketBride], ['신랑측 식권', c.ticketGroom], ['봉투당 배부', c.ticketPerEnv], ['배부 방식', c.ticketDist], ['소인 기준', c.ticketKid], ['식권 전달', c.ticketHandover], ['추가 수령 방식', c.ticketExtra], ['사전 작업 방식', c.ticketPrep]].filter(x => has(x[1]));
+  if (tk.length || has(c.ticket)) s.push('<div class="sec"><h2>식권</h2><div class="stack">' +
+    (tk.length ? '<div class="grid2">' + tk.map(x => '<div' + (String(x[1]).length > 18 ? ' style="grid-column:1/-1"' : '') + '><div class="lbl">' + x[0] + '</div><div class="pre small">' + esc(x[1]) + '</div></div>').join('') + '</div>' : '') +
+    (has(c.ticket) ? '<div><div class="lbl">기타</div><div class="pre small">' + esc(c.ticket) + '</div></div>' : '') + '</div></div>');
 
   // 고객 요청사항
   const req = [['가방순이', c.bagGirl], ['답례품', c.gift], ['혼주', c.parents], ['관계 설정', c.relation], ['축의대 촬영', c.filming], ['로비 카메라', c.lobbyCam], ['주차 등록', c.parkingReg], ['안내문', c.notice]].filter(x => has(x[1]));
@@ -370,7 +424,7 @@ function cardHtml(c, o){
     s.push('<div class="sec"><h2>응대 원칙</h2><div class="stack">' + rules.concat(extra).map(l => {
       const m = /^(불가|안내|주의)\s*[:：]\s*(.*)$/.exec(l);
       if (!m) return '<div class="rule"><span class="tag yes">이 예식</span><span>' + esc(l) + '</span></div>';
-      return '<div class="rule"><span class="tag ' + (m[1] === '불가' ? 'no' : 'yes') + '">' + (m[1] === '불가' ? '절대 불가' : m[1] === '주의' ? '주의' : '이렇게') + '</span><span>' + esc(m[2]) + '</span></div>';
+      return '<div class="rule"><span class="tag ' + (m[1] === '불가' ? 'no' : 'yes') + '">' + (m[1] === '불가' ? '절대 불가' : m[1] === '주의' ? '주의' : '응대 방법') + '</span><span>' + esc(m[2]) + '</span></div>';
     }).join('') + '</div></div>');
   }
 
@@ -403,9 +457,21 @@ function cardHtml(c, o){
   const cl = lines(T.closing);
   if (cl.length || has(c.readyBagPw)) s.push('<div class="sec"><h2>촬영 · 마감</h2><ol class="lines">' + cl.map(l => '<li>' + esc(l) + '</li>').join('') + '</ol>' + (has(c.readyBagPw) ? '<div class="small" style="margin-top:8px"><span class="muted">레디백 비밀번호</span> <b>' + esc(c.readyBagPw) + '</b></div>' : '') + '</div>');
 
-  const files = lines(c.files).concat(lines(T.files)).map(l => { const [n, u] = l.split('|').map(x => (x || '').trim()); return { n, u }; }).filter(f => f.n && /^https?:\/\//.test(f.u || ''));
-  if (files.length) s.push('<div class="sec"><h2>첨부 파일</h2><div class="stack">' + files.map(f => '<a href="' + esc(f.u) + '" target="_blank" rel="noopener" style="display:flex;gap:10px;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 12px;text-decoration:none;color:var(--ink)">' + ICON.file + '<span>' + esc(f.n) + '</span></a>').join('') + '</div></div>');
+  const files = (has(c.checklistPdf) ? ['축의대 체크리스트 원본 (고객 작성) | ' + c.checklistPdf] : []).concat(lines(c.files), lines(T.files)).map(l => { const i = l.indexOf('|'); return i < 0 ? {} : { n: l.slice(0, i).trim(), u: l.slice(i + 1).trim() }; }).filter(f => f.n && /^https?:\/\//.test(f.u || ''));
+  if (files.length) s.push('<div class="sec"><h2>첨부 파일</h2><div class="stack">' + files.map(fileRow).join('') + '</div></div>');
   return s.join('');
+}
+
+function attLine(t, date){
+  if (!t.departAt && !t.arriveAt) return date < todayKey() ? '<span class="muted">출발·도착 기록 없음 (당일에 안 누름)</span>' : '<span class="muted">출발 — · 도착 — (아직 안 누름)</span>';
+  return '출발 ' + esc(t.departAt ? hm(t.departAt).split(' ')[1] : '—') + ' · 도착 ' + esc(t.arriveAt ? hm(t.arriveAt).split(' ')[1] : '—') + (t.late !== null && t.late !== undefined && t.late > 0 ? ' <b style="color:var(--bad)">' + t.late + '분 늦음</b>' : '');
+}
+function todayKey(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function dlUrl(u){ const m = /drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*id=)([\w-]+)/.exec(u || ''); return m ? 'https://drive.google.com/uc?export=download&id=' + m[1] : u; }
+function fileRow(f){
+  const dl = dlUrl(f.u);
+  return '<div style="display:flex;gap:8px;align-items:center;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:6px 8px 6px 12px">' + ICON.file + '<span style="flex:1">' + esc(f.n) + '</span>' +
+    '<a class="tel" href="' + esc(f.u) + '" target="_blank" rel="noopener">보기</a>' + (dl !== f.u ? '<a class="tel" href="' + esc(dl) + '" target="_blank" rel="noopener">다운로드</a>' : '') + '</div>';
 }
 
 /* ── 관리자: 예식 목록 ── */
@@ -432,27 +498,25 @@ async function renderAdminList(){
       ? '<span class="pill ' + (e.done === e.teamCount ? 'ok' : 'bad') + '">확인 ' + e.done + '/' + e.teamCount + '</span>'
       : STATUS[e.status][0];
     return head + '<a class="item" href="#/a/' + encodeURIComponent(e.id) + '"><div><div class="d">' + esc(md(e.date, e.day)) + ' ' + esc(e.time) + '</div>' +
-      '<div class="p">' + esc(e.place) + ' · ' + e.teamCount + '명' + (e.unknown && e.unknown.length ? ' · <span style="color:var(--bad)">명단에 없음: ' + esc(e.unknown.join(', ')) + '</span>' : '') + '</div></div>' + st + '</a>';
+      '<div class="p">' + esc(e.place) + ' · ' + e.teamCount + '명' + (e.manager ? ' · 담당 <b>' + esc(e.manager.name || e.manager.code) + '(' + esc(e.manager.code) + ')</b>' : ' · <span style="color:var(--bad)">담당 미정</span>') + (e.arrive ? ' · 도착 ' + esc(e.arrive) : '') + (e.unknown && e.unknown.length ? ' · <span style="color:var(--bad)">명단에 없음: ' + esc(e.unknown.join(', ')) + '</span>' : '') + '</div></div>' + st + '</a>';
   }).join('');
   const need = r.events.filter(e => !e.started && ['arrived', 'draft', 'changed', 'editing'].indexOf(e.status) >= 0).length;
   const unfinished = r.events.filter(e => e.started && !e.finished).length;
-  const unl = r.unlinked.length ? '<div class="sec warn"><div class="lbl" style="color:var(--warn)">일정과 연결 안 된 체크리스트 ' + r.unlinked.length + '건</div>' +
-    '<div class="small" style="margin-top:4px">' + r.unlinked.map(f => esc((f.date ? md(f.date) : '날짜 없음') + ' ' + f.time + ' · ' + (f.venue || '') + (f.who ? ' · ' + f.who.split(/\s/)[0] : '') + ' (' + f.row + '행)')).join('<br>') + '</div>' +
-    '<div class="tiny muted" style="margin-top:6px">예식일·시간이 일정과 다르면 연결이 안 돼요. 해당 예식을 열어 직접 연결할 수 있어요.</div></div>' : '';
   $app.innerHTML = demoBar() + '<div class="wrap">' +
     '<div class="top"><div class="bar"><span>[Wedding Desk] 관리자 · ' + esc(ME.code) + '</span><button class="back" onclick="logout()">로그아웃</button></div>' +
     '<h1>예식 관리</h1><div class="sub">' + (need ? '검토가 필요한 예식 ' + need + '건' : '검토할 예식이 없어요') + (unfinished ? ' · 마무리 안 된 예식 ' + unfinished + '건' : '') + '</div></div>' + pushBanner() +
-    unl + (rows ? '<div class="list" style="gap:8px">' + rows + '</div>' : '<div class="center">다가오는 예식이 없어요</div>') +
+    (rows ? '<div class="list" style="gap:8px">' + rows + '</div>' : '<div class="center">다가오는 예식이 없어요</div>') +
     '</div>' + navBar('admin');
 }
 
 /* ── 관리자: 예식 카드 ── */
 const FIELDS = [
-  ['기본 정보', [['venue', '예식장 (홀·층)'], ['address', '주소'], ['transit', '대중교통'], ['gather', '집합 시간·장소', '예: 09:45 · 8층'], ['opTime', '축의대 운영 시간'], ['coupleArrival', '신랑·신부 도착 시간'], ['hallPhone', '웨딩홀 연락처']]],
-  ['식권', [['ticket', '식권 (고객마다 확인 후 적기)', '', 'ta']]],
+  ['기본 정보', [['venue', '예식장 (홀·층)'], ['address', '주소'], ['transit', '대중교통'], ['gather', '집합 장소 (도착 시간은 예식 75분 전으로 자동)', '예: 8층 축의대 앞'], ['opTime', '축의대 운영 시간'], ['coupleArrival', '신랑·신부 도착 시간'], ['hallPhone', '웨딩홀 연락처']]],
+  ['식권', [['ticketBride', '신부측 식권 (장수)'], ['ticketGroom', '신랑측 식권 (장수)'], ['ticketPerEnv', '봉투당 배부'], ['ticketDist', '배부 방식'], ['ticketKid', '소인 기준'], ['ticketHandover', '식권 전달'], ['ticketExtra', '추가 수령 방식'], ['ticketPrep', '사전 작업 방식 (도장·서명·자체 제작 등)'], ['ticket', '기타 (고객마다 확인 후 적기)', '', 'ta']]],
   ['고객 요청사항', [['kakao', '카톡에서 확인한 내용', '카톡 대화에서 확인한 요청을 적어 주세요', 'ta'], ['formNote', '고객 특이사항 (체크리스트)', '', 'ta'], ['bagGirl', '가방순이'], ['gift', '답례품'], ['parents', '혼주 성함'], ['relation', '관계 설정'], ['filming', '축의대 촬영'], ['lobbyCam', '로비 카메라'], ['parkingReg', '업체 주차 등록'], ['notice', '축의대 안내문']]],
   ['연락처 · 계좌', [['contacts', '연락처 (한 줄에 하나, "이름: 번호")', '', 'ta'], ['accounts', '이체 확인용 계좌', '', 'ta']]],
   ['예식장 안내', [['bride', '신부 대기실'], ['banquet', '연회장'], ['meal', '식사 시간'], ['atm', 'ATM'], ['parking', '주차 (방식 · 위치 · 무료 시간)'], ['readyBagPw', '레디백 비밀번호']]],
+  ['체크리스트 원본', [['checklistPdf', '고객 체크리스트 PDF 링크 (구글 드라이브 → 공유 → 「링크가 있는 모든 사용자」 → 링크 복사)', 'https://drive.google.com/file/d/…']]],
   ['이 예식만', [['extra', '추가 응대 원칙 (한 줄에 하나, "불가: …" 또는 "안내: …")', '', 'ta'], ['files', '첨부 링크 (한 줄에 "이름 | https://…")', '', 'ta']]],
   ['관리자만 보는 칸', [['customer', '계약자'], ['couple', '신랑·신부 연락처', '', 'ta'], ['tickets', '식권 구매'], ['guestStaff', '하객 대행'], ['transferList', '사전 계좌이체 명단'], ['adminMemo', '관리자 메모', '', 'ta']]]
 ];
@@ -474,7 +538,8 @@ function drawAdmin(){
   else stat = '<span class="pill ok">컨펌 완료 · 버전 ' + r.version + '</span>';
   const s = [];
   s.push('<div class="top"><div class="bar"><a class="back" href="#/">‹ 예식 목록</a>' + stat + '</div>' +
-    '<h1>' + esc(md(ev.date, ev.day)) + ' ' + esc(ev.time) + '</h1><div class="sub">' + esc(ev.place) + ' · ' + ev.staff.length + '명 배정</div>' +
+    '<h1>' + esc(md(ev.date, ev.day)) + ' ' + esc(ev.time) + '</h1><div class="sub">' + esc(ev.place) + ' · ' + ev.staff.length + '명 배정' + (ev.arrive ? ' · 현장 도착 ' + esc(ev.arrive) : '') + '</div>' +
+    '<div class="small" style="margin-top:4px">' + (r.manager ? '담당: <b>' + esc(r.manager.rank && r.manager.rank !== '직원' ? r.manager.rank + ' ' : '') + esc(r.manager.name || '') + '(' + esc(r.manager.code) + ')</b>' : '<span style="color:var(--bad)">담당자 미정 · 일정 시트의 담당자를 확인해 주세요</span>') + '</div>' +
     (ev.unknown && ev.unknown.length ? '<div class="tiny" style="margin-top:4px">직원명단에 없는 이름: ' + esc(ev.unknown.join(', ')) + '</div>' : '') + '</div>');
 
   if (!r.card) {
@@ -483,6 +548,7 @@ function drawAdmin(){
         : '<p class="small muted" style="margin:0 0 10px">이 예식과 날짜·시간이 맞는 체크리스트가 아직 없어요.</p>' +
           (r.unlinked.length ? '<label class="f"><span>연결 안 된 체크리스트에서 고르기</span><select class="i" id="lk"><option value="">선택…</option>' + r.unlinked.map(f => '<option value="' + f.row + '">' + esc((f.date ? md(f.date) : '?') + ' ' + f.time + ' · ' + f.venue + (f.who ? ' · ' + f.who.split(/\s/)[0] : '') + ' (' + f.row + '행)') + '</option>').join('') + '</select></label><button class="btn" style="margin-top:10px" onclick="createCard(document.getElementById(\'lk\').value)">이 체크리스트로 만들기</button>' : '') +
           '<button class="btn line" style="margin-top:8px" onclick="createCard()">체크리스트 없이 빈 카드 만들기</button>') + '</div>');
+    if (ev.date <= todayKey()) s.push('<div class="sec"><h2>출발 · 도착</h2>' + r.team.filter(t => !t.isRep).map(t => '<div class="team"><div><b>' + esc(t.code) + '</b> <span class="tiny muted">' + esc(t.name || '') + '</span><div class="tiny">' + attLine(t, ev.date) + '</div></div></div>').join('') + '</div>');
     s.push(reportStatusHtml());
     $app.innerHTML = demoBar() + '<div class="wrap">' + s.join('') + '</div>';
     return;
@@ -602,7 +668,9 @@ function statusCore(){
       } else if (t.logVersion && t.logVersion < r.version) {
         line = '<span style="color:var(--bad)">변경 전 버전만 확인함</span>'; pill = '<span class="pill bad">다시 확인 필요</span>';
       } else { line = '<span class="muted">아직 열람 안 함</span>'; pill = '<span class="pill bad">미열람</span>'; }
-      return '<div class="team"><div><div style="font-weight:500">' + esc(t.code) + ' <span class="tiny muted">' + esc(t.name || '') + ' · ' + esc(t.role || '역할 미정') + '</span>' + (t.pushOn ? ' <span class="tiny" title="알림 켜짐">🔔</span>' : ' <span class="tiny" style="color:var(--bad)">알림 꺼짐</span>') + '</div><div class="tiny">' + line + '</div></div>' + pill + '</div>';
+      if (cur && t.confirmAt && t.need) line += ' · ' + (t.checkAt ? '체크 ' + t.checked + '/' + t.need + ' (' + esc(hm(t.checkAt).split(' ')[1]) + ')' : '<span style="color:var(--bad)">체크 아직</span>');
+      if (!t.isRep && (t.departAt || t.arriveAt || ADM.r.event.date <= todayKey())) line += '<br>' + attLine(t, ADM.r.event.date);
+      return '<div class="team"><div><div style="font-weight:500">' + esc(t.code) + (t.isManager ? ' <span class="pill acc" style="font-size:10px;padding:0 6px">담당</span>' : '') + ' <span class="tiny muted">' + esc(t.name || '') + ' · ' + esc(t.role || '역할 미정') + '</span>' + (t.pushOn ? ' <span class="tiny" title="알림 켜짐">🔔</span>' : ' <span class="tiny" style="color:var(--bad)">알림 꺼짐</span>') + '</div><div class="tiny">' + line + '</div></div>' + pill + '</div>';
     }).join('') + '</div>' + (done < team.length ? '<button class="btn line" style="margin-top:10px" onclick="nudge(this)">확인 안 한 ' + (team.length - done) + '명에게 다시 알림</button>' : '') +
     '<div class="tiny muted" style="margin-top:6px">D-2, D-1 오전 10시에 확인 안 한 사람에게 자동으로 다시 알림이 가요.</div></div>' +
     '<div class="sec"><h2>알림 문구 (단톡방용)</h2><div class="pre small muted">' + esc(r.share) + '</div><button class="btn line" style="margin-top:10px" onclick="copy(ADM.r.share)">복사해서 단톡방에 보내기</button><div class="tiny muted" style="margin-top:6px">「알림 꺼짐」인 직원에게는 이 문구를 따로 보내 주세요.</div></div>';
@@ -705,7 +773,7 @@ async function renderTemplate(){
   loading();
   const r = await api('getTemplate');
   const keys = Object.keys(r.template);
-  const help = { '응대 원칙': '한 줄에 하나씩. "불가: …"는 빨간색, "안내: …"는 파란색으로 보여요', '공통 첨부': '한 줄에 "이름 | https://링크"', '이중 확인 문구': '미개봉이 아닌 예식에 자동으로 들어가요' };
+  const help = { '응대 원칙': '한 줄에 하나씩. "불가: …"는 빨간 「절대 불가」, "안내: …"는 파란 「응대 방법」으로 보여요', '공통 첨부': '한 줄에 "이름 | https://링크"', '이중 확인 문구': '미개봉이 아닌 예식에 자동으로 들어가요', '홈 자료': '직원 앱 첫 화면 「자료실」 · 한 줄에 "이름 | 구글 드라이브 링크" (예: 스태프 매뉴얼 | https://drive.google.com/…)' };
   $app.innerHTML = demoBar() + '<div class="wrap"><div class="top"><div class="bar"><span>[Wedding Desk] 관리자</span></div><h1>공통 내용</h1><div class="sub">모든 예식 카드에 자동으로 들어가요</div></div>' +
     '<div class="sec">' + keys.map(k => '<label class="f"><span>' + esc(k) + (help[k] ? ' · ' + esc(help[k]) : '') + '</span><textarea class="i" data-t="' + esc(k) + '" style="min-height:' + (k.length < 8 && r.template[k].split('\n').length < 2 ? 56 : 120) + 'px">' + esc(r.template[k]) + '</textarea></label>').join('') + '</div>' +
     '<div class="sec"><button class="btn" id="ts">저장</button></div></div>' + navBar('tpl');
