@@ -1,7 +1,7 @@
 // ▼ 설치안내를 보고 따옴표 안에 값을 붙여 넣으세요.
 self.WD_CONFIG = {
   // 1) 서버(Apps Script 웹 앱) 주소  예: 'https://script.google.com/macros/s/AKfy..../exec'
-  API: '',
+  API: 'https://script.google.com/macros/s/AKfy.../exec',
 
   // 2) 알림용 Firebase 설정 — Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹) → firebaseConfig 값
   FIREBASE: {
