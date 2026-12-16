@@ -14,5 +14,5 @@ self.WD_CONFIG = {
   },
 
   // 3) 웹 푸시 인증서 공개 키 — 프로젝트 설정 → 클라우드 메시징 → 웹 푸시 인증서 → 키 쌍
-  VAPID_KEY: ''
+  VAPID_KEY: 'BGCxM3GnWHhTNd89g3_BrWM2LOKgDyiBoXVL4fCiFCEuVhRUmciKkD4FzY_suQSq77-EQNwrMBiSXiA0AYfywhY'
 };
