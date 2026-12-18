@@ -89,6 +89,48 @@ textarea.i{min-height:76px;resize:vertical}
 .vs{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:13px}.vs .k{color:var(--sub)}
 body.stale::before{content:"";position:fixed;top:0;left:0;right:0;height:3px;z-index:999;background:linear-gradient(90deg,transparent,var(--accent),transparent);background-size:50% 100%;background-repeat:no-repeat;animation:wdload 1s linear infinite}
 @keyframes wdload{from{background-position:-50% 0}to{background-position:150% 0}}
+
+/* ── 예식 카드 읽기 쉽게 ── */
+.cs{padding:18px 16px 16px;font-size:16px;line-height:1.65}
+.ch{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.ch .no{flex:none;width:24px;height:24px;border-radius:50%;background:var(--pink);color:var(--pinkInk);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.ch .t{flex:1;font-size:17px;font-weight:700;color:var(--pinkInk);letter-spacing:-.2px}
+.ch .rd{display:none;font-size:11px;font-weight:700;color:var(--ok);background:var(--okBg);border-radius:999px;padding:1px 8px}
+.cs.read .ch .rd{display:inline-flex}.cs.read .ch .no{background:var(--okBg);color:var(--ok)}
+.kv{display:grid;grid-template-columns:92px minmax(0,1fr)}
+.kv .k,.kv .v{padding:9px 0;border-bottom:1px solid #f4ecee}
+.kv .k{font-size:13px;font-weight:700;color:var(--sub);padding-right:10px;line-height:1.55;padding-top:11px}
+.kv .v{font-size:16px;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.kv .v.strong{font-weight:700}
+.kv.wide{grid-template-columns:128px minmax(0,1fr)}.kv.wide .k{word-break:keep-all}
+.kv>div:nth-last-child(-n+2){border-bottom:0}
+.alert{background:var(--soft);border:1px solid var(--softLine);border-radius:10px;padding:10px 12px;font-weight:700;color:var(--accentDark);margin-bottom:6px}
+.note{background:#faf6f7;border-radius:10px;padding:10px 12px;margin-bottom:10px}.note.blue{background:var(--blueBg)}
+.note .nt{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:2px}.note.blue .nt{color:var(--blue)}
+.vid{display:flex;gap:10px;align-items:center;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:6px 12px;text-decoration:none;color:var(--ink);margin-top:6px}.vid .pl{font-size:18px;color:var(--accent)}
+.rg{border-radius:12px;padding:10px 12px;margin-top:10px}.rg:first-child{margin-top:0}
+.rg .rgt{font-size:13px;font-weight:700;margin-bottom:4px}
+.rg .ri{display:flex;gap:10px;align-items:flex-start;padding:6px 0}
+.rg .ic{flex:none;width:22px;height:22px;border-radius:50%;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.rg.no{background:var(--badBg)}.rg.no .rgt{color:var(--bad)}.rg.no .ic{background:var(--bad);color:#fff}.rg.no .ri span:last-child{font-weight:600}
+.rg.warn{background:var(--warnBg)}.rg.warn .rgt{color:var(--warn)}.rg.warn .ic{background:var(--warn);color:#fff}
+.rg.yes{background:var(--blueBg)}.rg.yes .rgt{color:var(--blue)}.rg.yes .ic{background:var(--blue);color:#fff}
+.bl .bi{position:relative;padding:7px 0 7px 18px;border-bottom:1px solid #f4ecee}.bl .bi:last-child{border-bottom:0}
+.bl .bi::before{content:"";position:absolute;left:3px;top:17px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.steps .st{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #f4ecee}.steps .st:last-child{border-bottom:0}
+.steps .sn{flex:none;width:22px;height:22px;border-radius:50%;background:var(--soft);border:1px solid var(--softLine);color:var(--accent);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:3px}
+.crow{padding:10px 0;border-bottom:1px solid #f4ecee}.crow:last-child{border-bottom:0}.crow .cl{font-weight:700}.crow .cv{font-size:15px;color:var(--muted)}
+.pre.big{font-size:16px}
+.team2 .tr{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #f4ecee;align-items:center}.team2 .tr:last-child{border-bottom:0}
+.team2 .r{flex:0 0 108px;font-size:14px;color:var(--sub);font-weight:500}.team2 .w{flex:1}
+.team2 .tr.me{background:var(--soft);margin:0 -8px;padding:8px;border-radius:8px;border-bottom-color:transparent}.team2 .tr.me .r,.team2 .tr.me .w{color:var(--accent);font-weight:700}
+.keybox{padding:14px 16px}.keybox .kt{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:6px}
+.keybox .ki{display:flex;gap:10px;padding:6px 0;border-top:1px dashed var(--softLine);font-size:16px;line-height:1.5}.keybox .ki:first-of-type{border-top:0}
+.keybox .ki span{flex:0 0 80px;font-size:13px;color:var(--sub);font-weight:700;padding-top:2px}.keybox .ki b{flex:1;color:var(--pinkInk)}
+.chip b{font-size:15px}
+.rprog{font-size:12px;font-weight:500;opacity:.9}
+.btn.wait{opacity:.6}
+section.cs{scroll-margin-top:12px}
 </style>
 </head>
 <body>
@@ -270,6 +312,7 @@ async function render(){
     if (page === 'e' && arg) return await renderStaffCard(arg);
     if (page === 'r' && arg) return await renderReport(arg);
     if (page === 'c' && arg) return await renderChecklist(arg);
+    if (page === 'f' && arg) return await renderHomeFile(arg);
     if (ME.admin && page === 'venues') return await renderVenues();
     if (ME.admin && page === 'v' && arg) return await renderVenue(arg);
     if (ME.admin && page === 'a' && arg) return await renderAdminCard(arg);
@@ -317,7 +360,7 @@ function renderLogin(needPin, prev){
   f.onsubmit = ev => { ev.preventDefault(); go(false); };
   const s = document.getElementById('asStaff'); if (s) s.onclick = () => go(true);
 }
-async function logout(){ try { const t = store.get('wd_push'); if (t) await api('removePushToken', { pushToken: t }); await api('logout'); } catch(e){} cacheClear(); store.del('wd_push'); store.del('wd_push_code'); store.del('wd_token'); store.del('wd_me'); ME = null; location.hash = ''; render(); }
+async function logout(){ try { const t = store.get('wd_push'); if (t) await api('removePushToken', { pushToken: t }); await api('logout'); } catch(e){} cacheClear(); try { if (window.caches) await caches.delete('wd-files'); } catch(e){} store.del('wd_push'); store.del('wd_push_code'); store.del('wd_token'); store.del('wd_me'); ME = null; location.hash = ''; render(); }
 
 /* ── 직원: 내 예식 ── */
 async function renderMyList(){
@@ -347,7 +390,7 @@ function drawMyList(r, hd, stale){
   const past = rest.filter(e => e.past).reverse().map(row).join('');
   $app.innerHTML = demoBar() + '<div class="wrap">' +
     '<div class="top"><div class="bar"><span>[Wedding Desk] 내 예식</span><button class="back" onclick="logout()">로그아웃</button></div>' +
-    '<h1>' + esc(ME.name) + '님</h1><div class="sub">배정된 예식과 예식 카드를 확인하세요</div></div>' + pushBanner() +
+    '<h1>' + esc(ME.name) + '님</h1><div class="sub">배정된 예식과 예식 카드를 확인하세요</div></div>' + homeFilesHtml(hd.files) + pushBanner() +
     (todo.length ? '<div class="dhead" style="color:var(--bad)">마무리할 예식 · 예식장 정보를 입력해 주세요</div><div class="list" style="margin-top:8px">' + todo.map(e =>
       '<a class="item" href="#/' + (e.published ? 'e' : 'r') + '/' + encodeURIComponent(e.id) + '" style="border-color:var(--softLine)"><div><div class="d">' + esc(md(e.date, e.day)) + ' ' + esc(e.time) + '</div><div class="p">' + esc(e.place) + '</div></div><span class="pill bad">정보 입력 필요</span></a>').join('') + '</div>' : '') +
     '<div class="dhead">오늘 · 다가오는 예식</div>' + (up ? '<div class="list" style="margin-top:8px">' + up + '</div>' : '<div class="center" style="padding:24px">다가오는 예식이 없어요</div>') +
@@ -376,16 +419,45 @@ function drawStaffCard(id, r, stale){
   const already = r.log ? Math.max(0, secs(r.log.firstView, r.log.lastView) || 0) : 0;
   const remain = () => Math.max(0, Math.ceil((r.minRead || 0) - already - (Date.now() - openedAt) / 1000));
   let readBottom = false;
-  const gateLabel = () => remain() > 0 ? '카드를 읽는 중… ' + remain() + '초 뒤 확인할 수 있어요' : !readBottom ? '끝까지 내려서 모두 읽어 주세요' : '내용 확인했어요';
-  const gateOk = () => remain() <= 0 && readBottom;
+  // 항목별 읽음: 화면에 충분히 머문 구획에 ✓ (모든 구획을 읽어야 확인 가능)
+  const rkey = 'wd_read_' + id + '_' + (r.version || '');
+  let readSet = {}; try { readSet = JSON.parse(store.get(rkey) || '{}'); } catch(e){}
+  const dwell = {};
+  const secs_ = () => Array.from(document.querySelectorAll('section.cs'));
+  const total = () => secs_().length;
+  const nRead = () => secs_().filter(el => readSet[el.dataset.sec]).length;
+  const allRead = () => nRead() >= total();
+  const prog = () => total() ? ' <span class="rprog">· 읽은 항목 ' + nRead() + '/' + total() + '</span>' : '';
+  const gateLabel = () => remain() > 0 ? '카드를 읽는 중… ' + remain() + '초' + prog() : !allRead() ? '모든 항목을 천천히 읽어 주세요' + prog() : !readBottom ? '끝까지 내려서 모두 읽어 주세요' : '내용 확인했어요';
+  const gateOk = () => remain() <= 0 && readBottom && allRead();
+  const setGate = b => { b.innerHTML = gateLabel(); b.disabled = remain() > 0; b.classList.toggle('wait', !gateOk()); };
+  const paintRead = () => secs_().forEach(el => el.classList.toggle('read', !!readSet[el.dataset.sec]));
+  if (window.__secTimer) clearInterval(window.__secTimer);
+  window.__secTimer = setInterval(() => {
+    const b = document.getElementById('cf');
+    if (!b || !document.body.contains(b)) { clearInterval(window.__secTimer); return; }
+    const vh = window.innerHeight - 90;
+    let changed = false;
+    secs_().forEach(el => {
+      const k = el.dataset.sec; if (readSet[k]) return;
+      const rc = el.getBoundingClientRect();
+      const vis = Math.max(0, Math.min(rc.bottom, vh) - Math.max(rc.top, 0));
+      if (vis >= Math.min(rc.height * 0.6, vh * 0.6)) {
+        dwell[k] = (dwell[k] || 0) + 0.4;
+        const need = Math.min(1.2 + rc.height / 500, 4);   // 긴 구획은 조금 더 오래
+        if (dwell[k] >= need) { readSet[k] = true; changed = true; }
+      }
+    });
+    if (changed) { store.set(rkey, JSON.stringify(readSet)); paintRead(); setGate(b); }
+  }, 400);
   if (window.__readTimer) clearInterval(window.__readTimer);
   window.__readTimer = setInterval(() => {
     const b = document.getElementById('cf');
     if (!b) return;
-    b.textContent = gateLabel(); b.disabled = !gateOk();
+    setGate(b);
     if (gateOk() || !document.body.contains(b)) clearInterval(window.__readTimer);
   }, 1000);
-  const onScroll = () => { if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 160) { readBottom = true; const b = document.getElementById('cf'); if (b) { b.textContent = gateLabel(); b.disabled = !gateOk(); } } };
+  const onScroll = () => { if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 160) { readBottom = true; const b = document.getElementById('cf'); if (b) setGate(b); } };
   window.removeEventListener('scroll', window.__readScroll || (() => {}));
   window.__readScroll = onScroll; window.addEventListener('scroll', onScroll, { passive: true });
   const draw = () => {
@@ -435,10 +507,17 @@ function drawStaffCard(id, r, stale){
     }
     $app.innerHTML = demoBar() + '<div class="wrap">' + cardHtml(c, { mine: true, myRole: r.myRole, back: '#/my', eventId: id }) + ts + ckHtml + attHtml + '</div>' +
       (bottom ? '<div class="bottom"><div class="in">' + bottom + '</div></div>' : '');
+    if (document.getElementById('cf')) { paintRead(); setGate(document.getElementById('cf')); }
     document.querySelectorAll('[data-ck]').forEach(el => el.onchange = () => { got[el.dataset.ck] = el.checked; const y = window.scrollY; draw(); window.scrollTo(0, y); });
     const go = (elId, fn) => { const b = document.getElementById(elId); if (b) b.onclick = async () => { b.disabled = true; try { await fn(); } catch(e){ b.disabled = false; toast(e.message); } }; };
     setTimeout(onScroll, 300);   // 카드가 짧아서 스크롤할 게 없으면 바로 통과
-    go('cf', async () => { const x = await api('confirmRead', { id }); r.log = x.log; if (x.checks) { checks.length = 0; x.checks.forEach(k => checks.push(k)); } draw(); toast('확인했어요. 이제 출발 전 체크를 해 주세요'); const sec = document.getElementById('ckSec'); if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    go('cf', async () => {
+      if (!gateOk()) {   // 아직 안 읽은 항목으로 데려가기
+        const el = secs_().find(e => !readSet[e.dataset.sec]);
+        if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); throw new Error('아직 안 읽은 항목이 있어요 · ' + el.querySelector('.no').textContent + '. ' + el.querySelector('.t').textContent); }
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); throw new Error('끝까지 내려서 읽어 주세요');
+      }
+      const x = await api('confirmRead', { id }); r.log = x.log; if (x.checks) { checks.length = 0; x.checks.forEach(k => checks.push(k)); } draw(); toast('확인했어요. 이제 출발 전 체크를 해 주세요'); const sec = document.getElementById('ckSec'); if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
     go('ckb', async () => { const x = await api('saveChecks', { id, checks: checks.filter(k => got[k.id]).map(k => k.id) }); r.log = Object.assign({}, r.log, x.log); draw(); toast('출발 전 체크 완료!'); });
     const depFn = async () => { if (!confirm('지금 현장으로 출발하시나요?')) throw new Error('취소했어요'); const x = await api('depart', { id }); r.attend = x.attend; draw(); toast('출발 시간이 기록됐어요. 조심히 오세요!'); };
     const arrFn = async () => {
@@ -463,6 +542,13 @@ function cardHtml(c, o){
   const T = c.template || {};
   const team = c.team || [];
   const s = [];
+  let n = 0;
+  // 구획 머리: 번호 + 제목 (직원 화면에서는 읽으면 ✓가 붙어요)
+  const head = (title, right) => '<div class="ch"><span class="no">' + (++n) + '</span><span class="t">' + title + '</span><span class="rd">✓ 읽음</span>' + (right || '') + '</div>';
+  const sec = (title, body, right, cls) => { const h = head(title, right); return '<section class="sec cs' + (cls ? ' ' + cls : '') + '" data-sec="' + n + '">' + h + body + '</section>'; };
+  // 항목: 왼쪽 이름 · 오른쪽 내용 (한 줄씩 끊어서 읽기 쉽게)
+  const kv = items => '<div class="kv">' + items.filter(x => has(x[1])).map(x => '<div class="k">' + esc(x[0]) + '</div><div class="v pre' + (x[2] ? ' ' + x[2] : '') + '">' + esc(x[1]) + '</div>').join('') + '</div>';
+
   s.push('<div class="top"><div class="bar">' + (o.back ? '<a class="back" href="' + o.back + '">‹ 목록</a>' : '<span>[Wedding Desk] 예식 카드</span>') + '<span class="pill w">' + dday(c.date) + '</span></div>' +
     '<h1>' + esc(md(c.date, c.day)) + ' ' + esc(c.time) + ' 예식</h1><div class="sub">' + esc(c.venue) + '</div>' +
     '<div class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap">' + (has(c.transit) ? ICON.train + '<span>가까운 역: <b>' + esc(c.transit) + '</b></span> · ' : '') +
@@ -473,82 +559,89 @@ function cardHtml(c, o){
       (has(c.opTime) ? '<div class="chip"><small>축의대 운영</small><b>' + esc(c.opTime) + '</b></div>' : '') + '</div>' : '') +
     '</div>');
 
+  // 오늘 꼭 기억할 것 (요약)
+  const rules = lines(T.rules).concat(lines(c.extra));
+  const parsed = rules.map(l => { const m = /^(불가|안내|주의)\s*[:：]\s*(.*)$/.exec(l); return m ? { k: m[1], t: m[2] } : { k: '이 예식', t: l }; });
+  const nNo = parsed.filter(r => r.k === '불가').length;
+  const dbl = c.settleMode && c.settleMode !== '미개봉' && has(T.double);
+  const key = [];
+  if (o.mine) key.push(['내 역할', o.myRole || '역할 미정']);
+  if (has(c.arrive) || has(c.gather)) key.push(['현장 도착', [c.arrive, c.gather].filter(has).join(' · ')]);
+  if (has(c.settleMode)) key.push(['축의금 정산', c.settleMode + (dbl ? ' · 이중 확인 필수' : '')]);
+  if (has(c.ticketBride) || has(c.ticketGroom)) key.push(['식권', [has(c.ticketBride) ? '신부측 ' + c.ticketBride : '', has(c.ticketGroom) ? '신랑측 ' + c.ticketGroom : ''].filter(has).join('\n')]);
+  if (nNo) key.push(['절대 불가', nNo + '가지 · 아래 「응대 원칙」 꼭 확인']);
+  if (key.length >= 2) s.push('<section class="sec soft keybox"><div class="kt">오늘 꼭 기억할 것</div>' + key.map(x => '<div class="ki"><span>' + esc(x[0]) + '</span><b class="pre">' + esc(x[1]) + '</b></div>').join('') + '</section>');
+
   if (team.length) {
-    const mine = o.myRole || '';
-    s.push('<div class="sec soft">' + (o.mine ? '<div class="lbl">내 역할</div><div style="font-size:18px;font-weight:700">' + esc(mine || '역할 미정') + '</div>' : '<div class="lbl">역할 배치</div>') +
-      '<div class="grid2 small" style="margin-top:8px">' + team.map(t => {
-        const me = !!t.me, lab = t.label || t.code || '';
-        return '<div><span style="color:' + (me ? 'var(--accent);font-weight:700' : 'var(--sub)') + '">' + esc(t.role || '역할 미정') + '</span> ' + (me ? '<b>' + esc(lab) + ' (나)</b>' : esc(lab)) + (t.isManager ? ' <span class="pill acc" style="font-size:10px;padding:0 6px">담당</span>' : '') + '</div>';
-      }).join('') + '</div></div>');
+    s.push(sec('역할 배치', '<div class="team2">' + team.map(t => {
+      const me = !!t.me, lab = t.label || t.code || '';
+      return '<div class="tr' + (me ? ' me' : '') + '"><span class="r">' + esc(t.role || '역할 미정') + '</span><span class="w">' + esc(lab) + (me ? ' (나)' : '') + (t.isManager ? ' <span class="pill acc" style="font-size:10px;padding:0 6px">담당</span>' : '') + '</span></div>';
+    }).join('') + '</div>'));
   }
 
   // 축의금 정산
   if (has(c.settleMode) || has(c.settleNote)) {
-    const dbl = c.settleMode && c.settleMode !== '미개봉' && has(T.double);
-    s.push('<div class="sec"><h2>축의금 정산 ' + (has(c.settleMode) ? '<span class="pill acc">' + esc(c.settleMode) + '</span>' : '') + '</h2>' +
-      (dbl ? '<div class="small" style="background:var(--soft);border-radius:8px;padding:6px 10px"><b>' + esc(T.double) + '</b></div>' : '') +
-      ((has(c.ledger) || has(c.seal)) ? '<div class="small" style="margin-top:8px"><span class="muted">장부·밀봉</span> ' + esc([c.ledger, c.seal].filter(has).join(' · ')) + '</div>' : '') +
-      (has(c.settleNote) ? '<div style="margin-top:8px"><span class="tiny muted">특이사항</span><div class="pre">' + esc(c.settleNote) + '</div></div>' : '') +
-      ((T.denomVideo || []).length ? '<div style="margin-top:10px">' + T.denomVideo.map(v => '<a href="' + esc(v.url) + '" target="_blank" rel="noopener" style="display:flex;gap:10px;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 12px;text-decoration:none;color:var(--ink);margin-top:6px"><span style="font-size:20px">▶</span><span style="flex:1">' + esc(v.name) + '</span><span class="tiny" style="color:var(--accent)">영상 보기</span></a>').join('') + '</div>' : '') + '</div>');
+    s.push(sec('축의금 정산',
+      (dbl ? '<div class="alert">' + esc(T.double) + '</div>' : '') +
+      kv([['장부', c.ledger], ['밀봉', c.seal], ['특이사항', c.settleNote, 'strong']]) +
+      ((T.denomVideo || []).length ? '<div style="margin-top:12px">' + T.denomVideo.map(v => '<a class="vid" href="' + esc(v.url) + '" target="_blank" rel="noopener"><span class="pl">▶</span><span style="flex:1">' + esc(v.name) + '</span><span class="tiny" style="color:var(--accent)">영상 보기</span></a>').join('') + '</div>' : ''),
+      has(c.settleMode) ? '<span class="pill acc">' + esc(c.settleMode) + '</span>' : ''));
   }
-  const tk = [['신부측 식권', c.ticketBride], ['신랑측 식권', c.ticketGroom], ['봉투당 배부', c.ticketPerEnv], ['배부 방식', c.ticketDist], ['소인 기준', c.ticketKid], ['식권 전달', c.ticketHandover], ['추가 수령 방식', c.ticketExtra], ['사전 작업 방식', c.ticketPrep]].filter(x => has(x[1]));
-  if (tk.length || has(c.ticket)) s.push('<div class="sec"><h2>식권</h2><div class="stack">' +
-    (tk.length ? '<div class="grid2">' + tk.map(x => '<div' + (String(x[1]).length > 18 ? ' style="grid-column:1/-1"' : '') + '><div class="lbl">' + x[0] + '</div><div class="pre small">' + esc(x[1]) + '</div></div>').join('') + '</div>' : '') +
-    (has(c.ticket) ? '<div><div class="lbl">기타</div><div class="pre small">' + esc(c.ticket) + '</div></div>' : '') + '</div></div>');
+
+  const tk = [['신부측 식권', c.ticketBride, 'strong'], ['신랑측 식권', c.ticketGroom, 'strong'], ['봉투당 배부', c.ticketPerEnv], ['배부 방식', c.ticketDist], ['소인 기준', c.ticketKid], ['식권 전달', c.ticketHandover], ['추가 수령', c.ticketExtra], ['사전 작업', c.ticketPrep], ['기타', c.ticket]];
+  if (tk.some(x => has(x[1]))) s.push(sec('식권', kv(tk)));
 
   // 고객 요청사항
-  const req = [['가방순이', c.bagGirl], ['답례품', c.gift], ['혼주', c.parents], ['관계 설정', c.relation], ['축의대 촬영', c.filming], ['로비 카메라', c.lobbyCam], ['주차 등록', c.parkingReg], ['안내문', c.notice]].filter(x => has(x[1]));
-  if (has(c.kakao) || has(c.formNote) || req.length) {
-    s.push('<div class="sec"><h2>고객 요청사항</h2><div class="stack">' +
-      (has(c.kakao) ? '<div style="background:var(--blueBg);border-radius:8px;padding:8px 10px"><div class="tiny" style="color:var(--blue);font-weight:700">카톡에서 확인한 내용</div><div class="pre">' + esc(c.kakao) + '</div></div>' : '') +
-      (has(c.formNote) ? '<div><div class="lbl">고객 특이사항</div><div class="pre">' + esc(c.formNote) + '</div></div>' : '') +
-      (req.length ? '<div class="grid2">' + req.map(x => '<div><div class="lbl">' + x[0] + '</div><div class="pre small">' + esc(x[1]) + '</div></div>').join('') + '</div>' : '') +
-      '</div></div>');
+  const req = [['가방순이', c.bagGirl], ['답례품', c.gift], ['혼주', c.parents], ['관계 설정', c.relation], ['축의대 촬영', c.filming], ['로비 카메라', c.lobbyCam], ['주차 등록', c.parkingReg], ['안내문', c.notice]];
+  if (has(c.kakao) || has(c.formNote) || req.some(x => has(x[1]))) {
+    s.push(sec('고객 요청사항',
+      (has(c.kakao) ? '<div class="note blue"><div class="nt">카톡에서 확인한 내용</div><div class="pre">' + esc(c.kakao) + '</div></div>' : '') +
+      (has(c.formNote) ? '<div class="note"><div class="nt">고객 특이사항</div><div class="pre">' + esc(c.formNote) + '</div></div>' : '') +
+      kv(req)));
   }
 
-  // 응대 원칙
-  const rules = lines(T.rules), extra = lines(c.extra);
-  if (rules.length || extra.length) {
-    s.push('<div class="sec"><h2>응대 원칙</h2><div class="stack">' + rules.concat(extra).map(l => {
-      const m = /^(불가|안내|주의)\s*[:：]\s*(.*)$/.exec(l);
-      if (!m) return '<div class="rule"><span class="tag yes">이 예식</span><span>' + esc(l) + '</span></div>';
-      return '<div class="rule"><span class="tag ' + (m[1] === '불가' ? 'no' : 'yes') + '">' + (m[1] === '불가' ? '절대 불가' : m[1] === '주의' ? '주의' : '응대 방법') + '</span><span>' + esc(m[2]) + '</span></div>';
-    }).join('') + '</div></div>');
+  // 응대 원칙: 절대 불가 → 응대 방법 순서로 묶어서
+  if (parsed.length) {
+    const grp = (k, title, cls, icon) => { const it = parsed.filter(r => k.indexOf(r.k) >= 0); return it.length ? '<div class="rg ' + cls + '"><div class="rgt">' + title + '</div>' + it.map(r => '<div class="ri"><span class="ic">' + icon + '</span><span>' + esc(r.t) + '</span></div>').join('') + '</div>' : ''; };
+    s.push(sec('응대 원칙', grp(['불가'], '절대 하면 안 돼요', 'no', '✕') + grp(['주의'], '주의', 'warn', '!') + grp(['안내', '이 예식'], '이렇게 응대해요', 'yes', '→')));
   }
 
-  const prep = lines(T.prep);
-  if (prep.length || has(T.dress)) s.push('<div class="sec"><h2>준비물 · 복장</h2><ul class="lines">' + prep.map(l => '<li>' + esc(l) + '</li>').join('') + (has(T.dress) ? '<li>복장: ' + esc(T.dress) + '</li>' : '') + '</ul></div>');
+  const prep = lines(T.prep).concat(has(T.dress) ? ['복장: ' + T.dress] : []);
+  if (prep.length) s.push(sec('준비물 · 복장', '<div class="bl">' + prep.map(l => '<div class="bi">' + esc(l) + '</div>').join('') + '</div>'));
 
   // 연락처
   const ct = (has(c.hallPhone) ? ['웨딩홀: ' + c.hallPhone] : []).concat(lines(c.contacts));
   if (ct.length) {
-    s.push('<div class="sec"><h2>연락처</h2><div class="stack">' + ct.map(l => {
+    s.push(sec('연락처', '<div class="stack" style="gap:0">' + ct.map(l => {
       const num = (/(0\d{1,2}[-\s]?\d{3,4}[-\s]?\d{4})/.exec(l) || [])[1];
       const i = l.indexOf(':');
       const label = i > 0 ? l.slice(0, i) : '', val = i > 0 ? l.slice(i + 1).trim() : l;
-      return '<div class="row"><div>' + (label ? '<div style="font-weight:500">' + esc(label) + '</div>' : '') + '<div class="small muted">' + esc(val) + '</div></div>' +
+      return '<div class="row crow"><div>' + (label ? '<div class="cl">' + esc(label) + '</div>' : '') + '<div class="cv">' + esc(val) + '</div></div>' +
         (num ? '<a class="tel" href="tel:' + num.replace(/\D/g, '') + '">전화</a>' : '') + '</div>';
-    }).join('') + '</div></div>');
+    }).join('') + '</div>'));
   }
-  if (has(c.accounts)) s.push('<div class="sec"><h2>이체 확인용 계좌 <span class="pill blue">수기·엑셀 담당 모두 보임</span></h2><div class="pre small">' + esc(c.accounts) + '</div></div>');
+  if (has(c.accounts)) s.push(sec('이체 확인용 계좌', '<div class="pre big">' + esc(c.accounts) + '</div>'));
 
-  const vi = [['신부 대기실', c.bride], ['연회장', c.banquet], ['식사 시간', c.meal], ['ATM', c.atm], ['신랑·신부 도착', c.coupleArrival], ['주소', c.address], ['주차', c.parking]].filter(x => has(x[1]));
-  if (vi.length) s.push('<div class="sec"><h2>예식장 안내</h2><div class="grid2 small">' + vi.map(x => '<div' + (x[0] === '주차' || x[0] === '주소' ? ' style="grid-column:1/-1"' : '') + '><span class="muted">' + x[0] + '</span><br>' + esc(x[1]) + '</div>').join('') + '</div></div>');
+  const vi = [['신랑·신부 도착', c.coupleArrival], ['신부 대기실', c.bride], ['연회장', c.banquet], ['식사 시간', c.meal], ['ATM', c.atm], ['주소', c.address], ['주차', c.parking]];
+  if (vi.some(x => has(x[1]))) s.push(sec('예식장 안내', kv(vi)));
 
   const vsum = c.venueSummary;
   if (vsum) {
-    s.push('<div class="sec"><h2>이 예식장 정보 <span class="pill gray">지난 리포트 ' + vsum.reports + '건</span></h2><div class="tiny muted" style="margin:-4px 0 8px">우리 직원들이 남긴 정보예요 · 마지막 ' + esc(md(vsum.last)) + '</div><div class="vs">' +
-      vsum.items.filter(i => i.type !== 'text').map(i => '<div class="k">' + esc(i.q) + '</div><div>' + (i.type === 'star' ? '★ ' + i.avg + ' <span class="muted">/ 5</span>' : '<b>' + esc(i.top) + '</b>' + (i.n > 1 ? ' <span class="muted">(' + i.topN + '/' + i.n + ')</span>' : '')) + '</div>').join('') + '</div>' +
-      vsum.items.filter(i => i.type === 'text').map(i => '<div style="margin-top:10px"><div class="lbl">' + esc(i.q) + '</div>' + i.items.map(t => '<div class="small" style="margin-top:4px">“' + esc(t.text) + '” <span class="tiny muted">' + esc(md(t.date)) + ' · ' + esc(t.code) + '</span></div>').join('') + '</div>').join('') + '</div>');
+    s.push(sec('이 예식장 정보',
+      '<div class="tiny muted" style="margin:-2px 0 8px">우리 직원들이 남긴 정보예요 · 마지막 ' + esc(md(vsum.last)) + '</div>' +
+      '<div class="kv wide">' + vsum.items.filter(i => i.type !== 'text').map(i => '<div class="k">' + esc(i.q) + '</div><div class="v">' + (i.type === 'star' ? '★ ' + i.avg + ' <span class="muted">/ 5</span>' : '<b>' + esc(i.top) + '</b>' + (i.n > 1 ? ' <span class="muted tiny">(' + i.topN + '/' + i.n + ')</span>' : '')) + '</div>').join('') + '</div>' +
+      vsum.items.filter(i => i.type === 'text').map(i => '<div class="note" style="margin-top:12px"><div class="nt">' + esc(i.q) + '</div>' + i.items.map(t => '<div style="margin-top:4px">“' + esc(t.text) + '” <span class="tiny muted">' + esc(md(t.date)) + ' · ' + esc(t.code) + '</span></div>').join('') + '</div>').join(''),
+      '<span class="pill gray">지난 리포트 ' + vsum.reports + '건</span>'));
   }
 
   const cl = lines(T.closing);
-  if (cl.length || has(c.readyBagPw)) s.push('<div class="sec"><h2>촬영 · 마감</h2><ol class="lines">' + cl.map(l => '<li>' + esc(l) + '</li>').join('') + '</ol>' + (has(c.readyBagPw) ? '<div class="small" style="margin-top:8px"><span class="muted">레디백 비밀번호</span> <b>' + esc(c.readyBagPw) + '</b></div>' : '') + '</div>');
+  if (cl.length || has(c.readyBagPw)) s.push(sec('촬영 · 마감', '<div class="steps">' + cl.map((l, i) => '<div class="st"><span class="sn">' + (i + 1) + '</span><span>' + esc(l) + '</span></div>').join('') + '</div>' +
+    (has(c.readyBagPw) ? '<div class="kv wide" style="margin-top:8px"><div class="k">레디백 비밀번호</div><div class="v"><b>' + esc(c.readyBagPw) + '</b></div></div>' : '')));
 
   const files = (has(c.checklistPdf) ? ['축의대 체크리스트 원본 (고객 작성) | ' + c.checklistPdf] : []).concat(lines(c.files), lines(T.files)).map(l => { const i = l.indexOf('|'); return i < 0 ? {} : { n: l.slice(0, i).trim(), u: l.slice(i + 1).trim() }; }).filter(f => f.n && /^https?:\/\//.test(f.u || ''));
   const ckRow = (c.hasChecklist && o.eventId) ? '<div style="display:flex;gap:8px;align-items:center;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:6px 8px 6px 12px">' + ICON.file + '<span style="flex:1">축의대 체크리스트 원본 (고객 작성)</span>' +
     '<a class="tel" href="#/c/' + encodeURIComponent(o.eventId) + '">보기</a><button class="tel" style="background:#fff;cursor:pointer;color:var(--accent)" onclick="dlChecklist(\'' + esc(o.eventId).replace(/'/g, "\\'") + '\', this)">PDF</button></div>' : '';
-  if (files.length || ckRow) s.push('<div class="sec"><h2>첨부 파일</h2><div class="stack">' + ckRow + files.map(fileRow).join('') + '</div></div>');
+  if (files.length || ckRow) s.push(sec('첨부 파일', '<div class="stack">' + ckRow + files.map(fileRow).join('') + '</div>'));
   return s.join('');
 }
 
@@ -565,6 +658,78 @@ function fileRow(f){
   const dl = dlUrl(f.u);
   return '<div style="display:flex;gap:8px;align-items:center;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:6px 8px 6px 12px">' + ICON.file + '<span style="flex:1">' + esc(f.n) + '</span>' +
     '<a class="tel" href="' + esc(f.u) + '" target="_blank" rel="noopener">보기</a>' + (dl !== f.u ? '<a class="tel" href="' + esc(dl) + '" target="_blank" rel="noopener">다운로드</a>' : '') + '</div>';
+}
+
+/* ── 홈 필수 자료 (스태프 매뉴얼·근로계약서 PDF) ── */
+function homeFilesHtml(files){
+  files = files || [];
+  if (!files.length) return '';
+  return '<div class="sec" style="margin-top:12px"><h2>필수 자료 <span class="tiny muted" style="font-weight:400">언제든 다시 볼 수 있어요</span></h2><div class="stack">' + files.map(f =>
+    '<div style="display:flex;gap:8px;align-items:center;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:6px 8px 6px 12px">' + ICON.file +
+    '<a href="#/f/' + encodeURIComponent(f.id) + '" style="flex:1;color:inherit;text-decoration:none;font-weight:600">' + esc(f.name) + '</a>' +
+    '<a class="tel" href="#/f/' + encodeURIComponent(f.id) + '">보기</a><button class="tel" style="background:#fff;cursor:pointer;color:var(--accent)" onclick="dlHomeFile(\'' + esc(f.id) + '\', this)">다운로드</button></div>').join('') + '</div></div>';
+}
+// 한 번 받은 PDF는 휴대폰에 저장해 두고 바로 열어요 (로그아웃하면 지워져요)
+async function homeFileBlob(id){
+  const key = new Request('/__wd_file/' + encodeURIComponent(id));
+  let c = null;
+  try { if (window.caches) { c = await caches.open('wd-files'); const hit = await c.match(key); if (hit) { const meta = JSON.parse(hit.headers.get('x-meta') || '{}'); return { blob: await hit.blob(), file: meta }; } } } catch(e){}
+  const r = await api('homeFile', { id });
+  const bin = atob(r.b64), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const blob = new Blob([bytes], { type: 'application/pdf' });
+  try { if (c) await c.put(key, new Response(blob, { headers: { 'content-type': 'application/pdf', 'x-meta': JSON.stringify({ name: r.file.name, fname: r.file.fname }) } })); } catch(e){}
+  return { blob, file: r.file };
+}
+function saveBlob(blob, fname){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = fname || 'file.pdf'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+async function dlHomeFile(id, btn){
+  if (btn) btn.disabled = true;
+  try { const x = await homeFileBlob(id); saveBlob(x.blob, x.file.fname); toast('다운로드했어요'); }
+  catch(e){ toast(e.message); }
+  if (btn) btn.disabled = false;
+}
+let PDFJS = null;
+function loadPdfJs(){
+  if (PDFJS) return PDFJS;
+  PDFJS = new Promise((ok, no) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; ok(window.pdfjsLib); };
+    sc.onerror = () => { PDFJS = null; no(new Error('PDF 보기 도구를 불러오지 못했어요. 「다운로드」로 열어 주세요')); };
+    document.head.appendChild(sc);
+  });
+  return PDFJS;
+}
+async function renderHomeFile(id){
+  loading('자료를 여는 중…');
+  const my = NAV;
+  const x = await homeFileBlob(id);
+  if (my !== NAV) return;
+  $app.innerHTML = demoBar() + '<div class="wrap"><div class="top"><div class="bar"><a class="back" href="#/my">‹ 홈</a><span class="pill w">필수 자료</span></div><h1>' + esc(x.file.name || '자료') + '</h1></div>' +
+    '<div id="pdfPages" style="padding:8px 0 90px"><div class="center">페이지를 그리는 중…</div></div></div>' +
+    '<div class="bottom"><div class="in"><button class="btn" id="fdl">다운로드</button></div></div>';
+  document.getElementById('fdl').onclick = () => { saveBlob(x.blob, x.file.fname); toast('다운로드했어요'); };
+  const box = document.getElementById('pdfPages');
+  try {
+    const lib = await loadPdfJs();
+    const doc = await lib.getDocument({ data: new Uint8Array(await x.blob.arrayBuffer()) }).promise;
+    if (my !== NAV) return;
+    box.innerHTML = '';
+    const w = Math.min(box.clientWidth || 360, 900), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    for (let i = 1; i <= doc.numPages; i++) {
+      const pg = await doc.getPage(i);
+      if (my !== NAV) return;
+      const vp0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: w / vp0.width * dpr });
+      const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+      cv.style.cssText = 'width:100%;display:block;margin:0 0 10px;background:#fff;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.12)';
+      box.appendChild(cv);
+      await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+    }
+  } catch(e){ box.innerHTML = '<div class="center">' + esc(e.message) + '<br><span class="tiny muted">아래 「다운로드」를 누르면 휴대폰에서 열 수 있어요.</span></div>'; }
 }
 
 /* ── 관리자: 예식 목록 ── */
@@ -926,13 +1091,45 @@ async function renderTemplate(){
   loading();
   const r = await api('getTemplate');
   const keys = Object.keys(r.template);
-  const help = { '응대 원칙': '한 줄에 하나씩. "불가: …"는 빨간 「절대 불가」, "안내: …"는 파란 「응대 방법」으로 보여요', '공통 첨부': '한 줄에 "이름 | https://링크"', '이중 확인 문구': '미개봉이 아닌 예식에 자동으로 들어가요', '권종별 정리 영상': '「권종별 정리」 예식 카드의 축의금 정산 칸에만 보여요 · "이름 | 유튜브 링크"', '홈 자료': '직원 앱 첫 화면 「자료실」 · 한 줄에 "이름 | 구글 드라이브 링크" (예: 스태프 매뉴얼 | https://drive.google.com/…)' };
+  const help = { '응대 원칙': '한 줄에 하나씩. "불가: …"는 빨간 「절대 불가」, "안내: …"는 파란 「응대 방법」으로 보여요', '공통 첨부': '한 줄에 "이름 | https://링크"', '이중 확인 문구': '미개봉이 아닌 예식에 자동으로 들어가요', '권종별 정리 영상': '「권종별 정리」 예식 카드의 축의금 정산 칸에만 보여요 · "이름 | 유튜브 링크"', '홈 자료': '직원 앱 첫 화면 아래 「자료실」 링크 · 한 줄에 "이름 | 링크" (PDF는 아래 「홈 필수 자료」에 올리세요)' };
   $app.innerHTML = demoBar() + '<div class="wrap"><div class="top"><div class="bar"><span>[Wedding Desk] 관리자</span></div><h1>공통 내용</h1><div class="sub">모든 예식 카드에 자동으로 들어가요</div></div>' +
     '<div class="sec">' + keys.map(k => '<label class="f"><span>' + esc(k) + (help[k] ? ' · ' + esc(help[k]) : '') + '</span><textarea class="i" data-t="' + esc(k) + '" style="min-height:' + (k.length < 8 && r.template[k].split('\n').length < 2 ? 56 : 120) + 'px">' + esc(r.template[k]) + '</textarea></label>').join('') + '</div>' +
-    '<div class="sec"><button class="btn" id="ts">저장</button></div></div>' + navBar('tpl');
+    '<div class="sec"><button class="btn" id="ts">저장</button></div>' +
+    '<div class="sec"><h2>홈 필수 자료 (PDF)</h2><div class="tiny muted" style="margin-bottom:8px">직원 앱 첫 화면 맨 위에 보여요 · 로그인한 직원만 보기·다운로드할 수 있어요</div><div class="stack" id="hfList"></div>' +
+    '<label class="f"><span>자료 이름</span><input class="i" id="hfName" placeholder="예: 현장 스태프 매뉴얼"></label>' +
+    '<label class="f"><span>PDF 파일</span><input class="i" id="hfFile" type="file" accept="application/pdf,.pdf" style="padding:10px"></label>' +
+    '<button class="btn line" style="margin-top:10px" id="hfUp">올리기</button></div></div>' + navBar('tpl');
   document.getElementById('ts').onclick = async () => {
     const t = {}; document.querySelectorAll('[data-t]').forEach(el => { t[el.dataset.t] = el.value; });
     try { await api('saveTemplate', { template: t }); toast('저장했어요'); } catch(e){ toast(e.message); }
+  };
+  const list = document.getElementById('hfList');
+  const drawFiles = files => {
+    list.innerHTML = files.length ? files.map(f => '<div style="display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 12px">' + ICON.file +
+      '<div style="flex:1"><b>' + esc(f.name) + '</b><div class="tiny muted">' + esc(f.fname) + ' · ' + f.kb + 'KB · ' + esc(hm(f.at)) + '</div></div>' +
+      '<a class="tel" href="#/f/' + encodeURIComponent(f.id) + '">보기</a><button class="tel" style="background:#fff;cursor:pointer;color:var(--bad)" data-hfdel="' + esc(f.id) + '">삭제</button></div>').join('')
+      : '<div class="small muted">아직 올린 자료가 없어요</div>';
+    list.querySelectorAll('[data-hfdel]').forEach(b => b.onclick = async () => {
+      if (!confirm('이 자료를 삭제할까요? 직원 앱에서도 사라져요.')) return;
+      b.disabled = true;
+      try { const r = await api('deleteHomeFile', { id: b.dataset.hfdel }); drawFiles(r.files); cacheClear(); toast('삭제했어요'); } catch(e){ b.disabled = false; toast(e.message); }
+    });
+  };
+  api('homeDocs').then(r => drawFiles(r.files || [])).catch(() => drawFiles([]));
+  document.getElementById('hfUp').onclick = async () => {
+    const nm = document.getElementById('hfName'), fi = document.getElementById('hfFile'), b = document.getElementById('hfUp');
+    const f = fi.files && fi.files[0];
+    if (!f) return toast('PDF 파일을 골라 주세요');
+    if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') return toast('PDF 파일만 올릴 수 있어요');
+    if (f.size > 10 * 1024 * 1024) return toast('10MB 이하 파일만 올릴 수 있어요');
+    const name = nm.value.trim() || f.name.replace(/\.pdf$/i, '');
+    b.disabled = true; b.textContent = '올리는 중…';
+    try {
+      const b64 = await new Promise((ok, no) => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result).split(',')[1]); rd.onerror = () => no(new Error('파일을 읽지 못했어요')); rd.readAsDataURL(f); });
+      const r = await api('uploadHomeFile', { name, fname: f.name, b64 });
+      drawFiles(r.files); cacheClear(); nm.value = ''; fi.value = ''; toast('올렸어요 · 직원 앱 첫 화면에 보여요');
+    } catch(e){ toast(e.message); }
+    b.disabled = false; b.textContent = '올리기';
   };
 }
 
