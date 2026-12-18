@@ -1,6 +1,6 @@
 // 웨딩데스크 앱 · 서비스 워커 (화면 파일 캐시 + 푸시 알림)
 importScripts('config.js');
-const CACHE = 'wd-v2';
+const CACHE = 'wd-v4';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const CFG = self.WD_CONFIG || {};
 
@@ -9,7 +9,12 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;   // 서버(API)·Firebase 요청은 건드리지 않음
-  e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request)));
+  // 저장해 둔 화면을 바로 열고(빠름), 뒤에서 새 파일을 받아 다음에 열 때 반영해요
+  const net = fetch(e.request).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; });
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => {
+    if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+    return net.catch(() => caches.match('index.html'));
+  }));
 });
 
 // 알림 표시
@@ -23,7 +28,11 @@ function show(d) {
 if (CFG.FIREBASE && CFG.FIREBASE.apiKey) {
   importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js', 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
   firebase.initializeApp(CFG.FIREBASE);
-  firebase.messaging().onBackgroundMessage(p => show(p.data));
+  firebase.messaging().onBackgroundMessage(p => {
+    const n = Number((p.data || {}).badge || 1);
+    try { if (self.navigator.setAppBadge) self.navigator.setAppBadge(n); } catch (e) {}   // 앱 아이콘 빨간 숫자
+    return show(p.data);
+  });
 }
 // 알림을 누르면 해당 예식 카드 열기
 self.addEventListener('notificationclick', e => {
