@@ -43,6 +43,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tag.no{background:var(--badBg);color:var(--bad)}.tag.yes{background:var(--blueBg);color:var(--blue)}
 .btn{min-height:48px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;padding:0 16px;cursor:pointer;width:100%;font-size:16px}
 .btn:disabled{opacity:.5}
+.btn{word-break:keep-all;line-height:1.25;white-space:nowrap}
 .btn.line{background:#fff;color:var(--accent);border:1px solid #e6cfd5;font-size:14px}
 .btn.sm{white-space:nowrap;flex:none;min-height:38px;width:auto;font-size:13px;border-radius:8px;padding:0 12px}
 .tel{min-width:52px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #e6cfd5;border-radius:8px;padding:0 12px;text-decoration:none;font-size:13px;flex:none}
@@ -276,9 +277,14 @@ async function turnOnPush(b){
   catch(e){ toast(e.message); b.disabled = false; }
 }
 // 앱 아이콘 빨간 숫자 (아이폰 홈 화면 앱·컴퓨터 크롬 앱에서 동작)
-function setBadge(n){
-  try { if (!navigator.setAppBadge) return; if (n > 0) navigator.setAppBadge(n); else navigator.clearAppBadge(); } catch(e){}
+// 앱 아이콘 빨간 숫자 = 아직 안 본 알림 수. 앱을 열면 지워져요.
+function clearBadge(){
+  try { if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch(e){}
+  try { if (window.caches) caches.open('wd-badge').then(c => c.delete('/__wd_badge')).catch(() => {}); } catch(e){}
 }
+function setBadge(){ clearBadge(); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') clearBadge(); });
+clearBadge();
 function pushedMsg(p){
   if (!p) return '';
   if (p.noKey) return '알림 키가 없어서 앱 알림은 안 갔어요';
@@ -317,6 +323,7 @@ async function render(){
     if (ME.admin && page === 'v' && arg) return await renderVenue(arg);
     if (ME.admin && page === 'a' && arg) return await renderAdminCard(arg);
     if (ME.admin && page === 'tpl') return await renderTemplate();
+    if (ME.admin && page === 'guests') return await renderGuests();
     if (ME.admin && page !== 'my') return await renderAdminList();
     return await renderMyList();
   } catch(e){ $app.innerHTML = demoBar() + errBox(e) + navBar(page); }
@@ -367,7 +374,7 @@ async function renderMyList(){
   await swr('my', async () => { const [r, hd] = await Promise.all([api('myEvents'), api('homeDocs').catch(() => ({ docs: [] }))]); return { r, hd }; }, (x, stale) => drawMyList(x.r, x.hd, stale));
 }
 function drawMyList(r, hd, stale){
-  if (!ME.admin && !stale) setBadge(r.badge || 0);
+  if (!stale) clearBadge();
   const docs = hd.docs || [];
   const todo = r.events.filter(e => e.started && !e.reported);
   const rest = r.events.filter(e => !(e.started && !e.reported));
@@ -745,7 +752,7 @@ async function renderAdminList(){
   await swr('admin', () => api('adminList'), drawAdminList);
 }
 function drawAdminList(r, stale){
-  if (!stale) setBadge(r.badge || 0);
+  if (!stale) clearBadge();
   window.__roles = r.roles || ROLE_LIST_DEFAULT;
   let lastDate = '';
   const rows = r.events.map(e => {
@@ -765,8 +772,40 @@ function drawAdminList(r, stale){
   $app.innerHTML = demoBar() + '<div class="wrap">' +
     '<div class="top"><div class="bar"><span>[Wedding Desk] 관리자 · ' + esc(ME.code) + '</span><button class="back" onclick="logout()">로그아웃</button></div>' +
     '<h1>예식 관리</h1><div class="sub">' + (need ? '검토가 필요한 예식 ' + need + '건' : '검토할 예식이 없어요') + (unfinished ? ' · 마무리 안 된 예식 ' + unfinished + '건' : '') + '</div></div>' + pushBanner() +
-    (rows ? '<div class="list" style="gap:8px">' + rows + '</div>' : '<div class="center">다가오는 예식이 없어요</div>') +
+    '<a class="item" href="#/guests" style="margin:12px 0 4px;border-color:var(--softLine)"><div><div class="d">고객 하객 명단 링크</div><div class="p">계약하면 자동으로 만들어져요 · 링크 복사·시트 열기</div></div><span class="pill">열기</span></a>' + (rows ? '<div class="list" style="gap:8px">' + rows + '</div>' : '<div class="center">다가오는 예식이 없어요</div>') +
     '</div>' + navBar('admin');
+}
+
+/* ── 관리자: 고객 하객 명단 ── */
+async function renderGuests(){
+  await swr('guests', () => api('guestList'), drawGuests);
+}
+function drawGuests(r){
+  window.__guests = r;
+  const rows = r.rows.map((g, i) => '<div class="item" style="flex-direction:column;align-items:stretch"><div><div class="d">' + esc(g.name) + ' <span class="small muted">' + esc(g.code) + '</span></div><div class="p">예식 ' + esc(g.when) + ' · 계약 ' + esc(g.contract) + '</div></div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+    (g.link ? '<button class="btn sm" style="width:auto" onclick="copyGuest(' + i + ')">고객 링크 복사</button>' : '<span class="small" style="color:var(--bad)">설정 탭의 「앱 주소」를 먼저 넣어 주세요</span>') +
+    '<a class="btn sm line" style="width:auto;display:inline-flex;align-items:center;text-decoration:none" href="' + esc(g.url) + '" target="_blank" rel="noopener">시트 열기</a>' +
+    '<button class="btn sm line" style="width:auto" onclick="resetGuest(\'' + esc(g.code) + '\', this)">링크 새로 만들기</button></div></div>').join('');
+  $app.innerHTML = demoBar() + '<div class="wrap"><div class="top"><div class="bar"><a class="back" href="#/">‹ 예식 관리</a></div><h1>고객 하객 명단</h1><div class="sub">축의대 일정에 새 계약자가 들어오면 10분 안에 자동으로 만들어져요' + (r.start ? ' · ' + esc(r.start) + ' 이후 계약' : '') + '</div></div>' +
+    '<div class="sec"><button class="btn" id="gMake">지금 만들기</button><div class="tiny muted" style="margin-top:6px">방금 일정에 적은 계약자를 바로 만들어요' + (r.folder ? ' · <a href="' + esc(r.folder) + '" target="_blank" rel="noopener">드라이브 폴더 열기</a>' : '') + '</div></div>' +
+    (rows ? '<div class="list" style="gap:8px">' + rows + '</div>' : '<div class="center">아직 만든 하객 명단이 없어요</div>') +
+    '</div>' + navBar('admin');
+  document.getElementById('gMake').onclick = async e => {
+    const b = e.target; b.disabled = true; b.textContent = '만드는 중…';
+    try { const x = await api('guestMake'); cacheSet('guests', x); toast(x.made.length ? x.made.join(', ') + ' 님 하객 명단을 만들었어요' : '새로 만들 계약자가 없어요'); drawGuests(x); }
+    catch(err){ toast(err.message); b.disabled = false; b.textContent = '지금 만들기'; }
+  };
+}
+function copyGuest(i){
+  const g = window.__guests.rows[i];
+  copy('[웨딩데스크] ' + g.name + '님, 예상 하객수 명단 링크예요.\n가족분들과 이 링크를 같이 열어 이름을 적고 참석·미정·불참만 눌러 주시면 예상 하객수와 보증인원, 식권 수가 자동으로 계산돼요.\n' + g.link);
+}
+async function resetGuest(code, btn){
+  if (!confirm('지금 링크는 더 이상 열리지 않고 새 링크가 만들어져요. 명단은 그대로예요. 바꿀까요?')) return;
+  btn.disabled = true;
+  try { const x = await api('guestReset', { code }); cacheSet('guests', x); toast('새 링크를 만들었어요. 고객에게 다시 보내 주세요'); drawGuests(x); }
+  catch(e){ toast(e.message); btn.disabled = false; }
 }
 
 /* ── 관리자: 예식 카드 ── */
@@ -839,7 +878,7 @@ function drawAdmin(){
   const canPublish = !pend.length;
   s.push('<div class="bottom"><div class="in">' +
     (ADM.tab === 'edit' ? '<button class="btn line" style="flex:1" id="sv" ' + (ADM.dirty && !ADM.stale ? '' : 'disabled') + '>' + (ADM.stale ? '불러오는 중…' : '저장') + '</button>' : '') +
-    ((!r.version || r.dirty || ADM.dirty) ? '<button class="btn" style="flex:2" id="pb" ' + (canPublish && !ADM.stale ? '' : 'disabled') + '>' + (r.version ? '다시 컨펌 · ' : '컨펌 · ') + r.event.staff.length + '명에게 공개 + 알림</button>'
+    ((!r.version || r.dirty || ADM.dirty) ? '<button class="btn" style="flex:2" id="pb" ' + (canPublish && !ADM.stale ? '' : 'disabled') + '>' + (r.version ? '다시 컨펌' : '컨펌') + ' <span style="font-weight:500;font-size:14px">(' + r.event.staff.length + '명 알림)</span></button>'
       : '<button class="btn" style="flex:2" id="sh">단톡방 문구 복사</button>') +
     '</div></div>');
   $app.innerHTML = demoBar() + '<div class="wrap">' + s.join('') + '</div>';
