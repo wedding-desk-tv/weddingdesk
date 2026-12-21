@@ -144,6 +144,18 @@ section.cs{scroll-margin-top:12px}
 .rbar .rs i{display:block;height:6px;border-radius:3px;background:#e9dbe0}
 .rbar .rs button.on i{background:var(--accent)}.rbar .rs button.ok i{background:#5fae80}
 section.cs{scroll-margin-top:52px}
+/* 가독성: 단계 구분 + 더 큰 글씨 */
+.phase{display:flex;align-items:baseline;gap:8px;margin:26px 16px 2px;padding-bottom:6px;border-bottom:2px solid var(--softLine)}
+.phase b{font-size:15px;color:var(--accentDark);letter-spacing:-.2px}.phase span{font-size:12.5px;color:var(--sub)}
+.ch .t{font-size:18px}
+.kv{grid-template-columns:104px minmax(0,1fr)}
+.kv .k{font-size:13.5px;word-break:keep-all}
+.kv .v{font-size:16.5px}
+.hl{color:var(--accentDark);font-weight:700}
+.keybox .ki b .hl{color:inherit}
+.rg .ri{font-size:16px}
+.bl .bi,.steps .st{font-size:16px}
+
 .cs .kv .v{line-height:1.6}
 </style>
 </head>
@@ -600,9 +612,13 @@ function cardHtml(c, o){
   let n = 0;
   // 구획 머리: 번호 + 제목 (직원 화면에서는 읽으면 ✓가 붙어요)
   const head = (title, right) => '<div class="ch"><span class="no">' + (++n) + '</span><span class="t">' + title + '</span><span class="cd"></span><span class="rd">✓ 읽음</span>' + (right || '') + '</div>';
-  const sec = (title, body, right, cls) => { const h = head(title, right); return '<section class="sec cs' + (cls ? ' ' + cls : '') + '" data-sec="' + n + '">' + h + body + '</section>'; };
+  // 구획은 먼저 모아 두고, 마지막에 「출발 전 → 현장 도착 → 축의대 운영 → 마감」 순서로 번호를 붙여요
+  const sec = (title, body, right, cls) => ({ title, body, right, cls });
+  const render = x => { const h = head(x.title, x.right); return '<section class="sec cs' + (x.cls ? ' ' + x.cls : '') + '" data-sec="' + n + '">' + h + x.body + '</section>'; };
+  // 시간·장수·층 같은 숫자는 굵게 (훑어볼 때 눈에 들어오게)
+  const hl = t => esc(t).replace(/(\d{1,2}:\d{2}(?:\s*[~\-]\s*\d{1,2}:\d{2})?|\d[\d,]*\s*(?:장|매|명|층|분|원|세|시)(?![가-힣]))/g, '<b class="hl">$1</b>');
   // 항목: 왼쪽 이름 · 오른쪽 내용 (한 줄씩 끊어서 읽기 쉽게)
-  const kv = items => '<div class="kv">' + items.filter(x => has(x[1])).map(x => '<div class="k">' + esc(x[0]) + '</div><div class="v pre' + (x[2] ? ' ' + x[2] : '') + '">' + esc(x[1]) + '</div>').join('') + '</div>';
+  const kv = items => '<div class="kv">' + items.filter(x => has(x[1])).map(x => '<div class="k">' + esc(x[0]) + '</div><div class="v pre' + (x[2] ? ' ' + x[2] : '') + '">' + hl(x[1]) + '</div>').join('') + '</div>';
 
   s.push('<div class="top"><div class="bar">' + (o.back ? '<a class="back" href="' + o.back + '">‹ 목록</a>' : '<span>[Wedding Desk] 예식 카드</span>') + '<span class="pill w">' + dday(c.date) + '</span></div>' +
     '<h1>' + esc(md(c.date, c.day)) + ' ' + esc(c.time) + ' 예식</h1><div class="sub">' + esc(c.venue) + '</div>' +
@@ -626,7 +642,7 @@ function cardHtml(c, o){
   if (has(c.settleMode)) key.push(['축의금 정산', c.settleMode + (dbl ? ' · 이중 확인 필수' : '')]);
   if (has(c.ticketBride) || has(c.ticketGroom)) key.push(['식권', [has(c.ticketBride) ? '신부측 ' + c.ticketBride : '', has(c.ticketGroom) ? '신랑측 ' + c.ticketGroom : ''].filter(has).join('\n')]);
   if (nNo) key.push(['절대 불가', nNo + '가지 · 아래 「응대 원칙」 꼭 확인']);
-  if (key.length >= 2) s.push('<section class="sec soft keybox"><div class="kt">오늘 꼭 기억할 것</div>' + key.map(x => '<div class="ki"><span>' + esc(x[0]) + '</span><b class="pre">' + esc(x[1]) + '</b></div>').join('') + '</section>');
+  if (key.length >= 2) s.push('<section class="sec soft keybox"><div class="kt">오늘 꼭 기억할 것</div>' + key.map(x => '<div class="ki"><span>' + esc(x[0]) + '</span><b class="pre">' + hl(x[1]) + '</b></div>').join('') + '</section>');
 
   if (team.length) {
     s.push(sec('역할 배치', '<div class="team2">' + team.map(t => {
@@ -685,7 +701,7 @@ function cardHtml(c, o){
   if (vsum) {
     s.push(sec('이 예식장 정보',
       '<div class="tiny muted" style="margin:-2px 0 8px">우리 직원들이 남긴 정보예요 · 마지막 ' + esc(md(vsum.last)) + '</div>' +
-      '<div class="kv wide">' + vsum.items.filter(i => i.type !== 'text').map(i => '<div class="k">' + esc(i.q) + '</div><div class="v">' + (i.type === 'star' ? '★ ' + i.avg + ' <span class="muted">/ 5</span>' : '<b>' + esc(i.top) + '</b>' + (i.n > 1 ? ' <span class="muted tiny">(' + i.topN + '/' + i.n + ')</span>' : '')) + '</div>').join('') + '</div>' +
+      '<div class="kv wide">' + vsum.items.filter(i => i.type !== 'text').map(i => '<div class="k">' + esc(String(i.q).replace(/\s*\(.*\)\s*$/, '')) + '</div><div class="v">' + (i.type === 'star' ? '★ ' + i.avg + ' <span class="muted">/ 5</span>' : '<b>' + esc(i.top) + '</b>' + (i.n > 1 ? ' <span class="muted tiny">(' + i.topN + '/' + i.n + ')</span>' : '')) + '</div>').join('') + '</div>' +
       vsum.items.filter(i => i.type === 'text').map(i => '<div class="note" style="margin-top:12px"><div class="nt">' + esc(i.q) + '</div>' + i.items.map(t => '<div style="margin-top:4px">“' + esc(t.text) + '” <span class="tiny muted">' + esc(md(t.date)) + ' · ' + esc(t.code) + '</span></div>').join('') + '</div>').join(''),
       '<span class="pill gray">지난 리포트 ' + vsum.reports + '건</span>'));
   }
@@ -698,7 +714,21 @@ function cardHtml(c, o){
   const ckRow = (c.hasChecklist && o.eventId) ? '<div style="display:flex;gap:8px;align-items:center;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:6px 8px 6px 12px">' + ICON.file + '<span style="flex:1">축의대 체크리스트 원본 (고객 작성)</span>' +
     '<a class="tel" href="#/c/' + encodeURIComponent(o.eventId) + '">보기</a><button class="tel" style="background:#fff;cursor:pointer;color:var(--accent)" onclick="dlChecklist(\'' + esc(o.eventId).replace(/'/g, "\\'") + '\', this)">PDF</button></div>' : '';
   if (files.length || ckRow) s.push(sec('첨부 파일', '<div class="stack">' + ckRow + files.map(fileRow).join('') + '</div>'));
-  return s.join('');
+  const PHASES = [
+    ['출발 전', '역할과 준비물을 먼저 확인해요', ['역할 배치', '준비물 · 복장']],
+    ['현장 도착', '도착해서 위치와 연락처를 확인해요', ['예식장 안내', '이 예식장 정보', '연락처']],
+    ['축의대 운영', '하객 응대와 식권·축의금 처리', ['고객 요청사항', '응대 원칙', '식권', '축의금 정산', '이체 확인용 계좌']],
+    ['마감', '끝나고 바로 할 일', ['촬영 · 마감', '첨부 파일']]
+  ];
+  const parts = s.filter(x => typeof x !== 'string'), used = new Set(), out = s.filter(x => typeof x === 'string');
+  PHASES.forEach(([ph, sub, titles]) => {
+    const it = titles.map(t => parts.find(p => p.title === t)).filter(Boolean);
+    if (!it.length) return;
+    out.push('<div class="phase"><b>' + ph + '</b><span>' + sub + '</span></div>');
+    it.forEach(p => { used.add(p); out.push(render(p)); });
+  });
+  parts.filter(p => !used.has(p)).forEach(p => out.push(render(p)));
+  return out.join('');
 }
 
 function attLine(t, date){
