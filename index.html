@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{--bg:#f6f3f4;--card:#fff;--ink:#2a2226;--sub:#7a5560;--muted:#6b4a54;--pink:#f4c2c2;--pinkInk:#4d2433;--accent:#a84d62;--accentDark:#7d3446;--line:#eee3e6;--soft:#fff4f6;--softLine:#f0c4cd;--ok:#1d6b3b;--okBg:#e7f4ec;--bad:#a3261b;--badBg:#fdecea;--blue:#2b5797;--blueBg:#eef3fb;--warn:#8a5a00;--warnBg:#fff8e6;--warnLine:#f0d58c}
 *{box-sizing:border-box}
@@ -132,6 +132,19 @@ body.stale::before{content:"";position:fixed;top:0;left:0;right:0;height:3px;z-i
 .rprog{font-size:12px;font-weight:500;opacity:.9}
 .btn.wait{opacity:.6}
 section.cs{scroll-margin-top:12px}
+/* 항목별 읽기: 지금 읽는 항목 강조 + 위쪽 진행 표시 */
+.ch .cd{font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+.cs.cur{box-shadow:0 0 0 2px var(--accent) inset}
+.cs.cur .ch .no{background:var(--accent);color:#fff}
+.rbar{position:sticky;top:0;z-index:20;background:rgba(246,243,244,.97);backdrop-filter:blur(6px);padding:8px 14px 6px;margin:0 0 2px;border-bottom:1px solid var(--line)}
+.rbar .rt{display:flex;gap:8px;align-items:baseline;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden}
+.rbar .rt b{color:var(--accent);font-size:15px}.rbar .rt span{overflow:hidden;text-overflow:ellipsis}
+.rbar .rs{display:flex;gap:3px;margin-top:6px}
+.rbar .rs button{flex:1;min-width:0;height:18px;border:0;background:none;padding:6px 0;cursor:pointer}
+.rbar .rs i{display:block;height:6px;border-radius:3px;background:#e9dbe0}
+.rbar .rs button.on i{background:var(--accent)}.rbar .rs button.ok i{background:#5fae80}
+section.cs{scroll-margin-top:52px}
+.cs .kv .v{line-height:1.6}
 </style>
 </head>
 <body>
@@ -373,8 +386,18 @@ async function logout(){ try { const t = store.get('wd_push'); if (t) await api(
 async function renderMyList(){
   await swr('my', async () => { const [r, hd] = await Promise.all([api('myEvents'), api('homeDocs').catch(() => ({ docs: [] }))]); return { r, hd }; }, (x, stale) => drawMyList(x.r, x.hd, stale));
 }
+/* 다가오는 예식 카드를 미리 받아 두기: 눌렀을 때 바로 열려요 (열람 기록은 남기지 않아요) */
+const PREF = new Set();
+async function prefetch(list, action, keyOf){
+  for (const id of list) {
+    if (PREF.has(action + id)) continue;
+    PREF.add(action + id);
+    try { const x = await api(action, Object.assign({ id }, action === 'viewCard' ? { peek: true } : {})); cacheSet(keyOf(id), x); }
+    catch(e){}
+  }
+}
 function drawMyList(r, hd, stale){
-  if (!stale) clearBadge();
+  if (!stale) { clearBadge(); setTimeout(() => prefetch(r.events.filter(e => e.published && !e.past).slice(0, 6).map(e => e.id), 'viewCard', id => 'card:' + id), 300); }
   const docs = hd.docs || [];
   const todo = r.events.filter(e => e.started && !e.reported);
   const rest = r.events.filter(e => !(e.started && !e.reported));
@@ -426,37 +449,59 @@ function drawStaffCard(id, r, stale){
   const already = r.log ? Math.max(0, secs(r.log.firstView, r.log.lastView) || 0) : 0;
   const remain = () => Math.max(0, Math.ceil((r.minRead || 0) - already - (Date.now() - openedAt) / 1000));
   let readBottom = false;
-  // 항목별 읽음: 화면에 충분히 머문 구획에 ✓ (모든 구획을 읽어야 확인 가능)
+  // 항목별 읽음: 한 번에 한 항목씩, 화면에 secRead초(기본 15초) 이상 띄워 둬야 ✓ (모든 항목을 읽어야 확인 가능)
   const rkey = 'wd_read_' + id + '_' + (r.version || '');
   let readSet = {}; try { readSet = JSON.parse(store.get(rkey) || '{}'); } catch(e){}
-  const dwell = {};
+  let dwell = {}; try { dwell = JSON.parse(store.get(rkey + '_t') || '{}'); } catch(e){}
+  const NEED = r.secRead === undefined ? 15 : Number(r.secRead) || 0;
+  let curSec = null;
   const secs_ = () => Array.from(document.querySelectorAll('section.cs'));
   const total = () => secs_().length;
   const nRead = () => secs_().filter(el => readSet[el.dataset.sec]).length;
   const allRead = () => nRead() >= total();
   const prog = () => total() ? ' <span class="rprog">· 읽은 항목 ' + nRead() + '/' + total() + '</span>' : '';
-  const gateLabel = () => remain() > 0 ? '카드를 읽는 중… ' + remain() + '초' + prog() : !allRead() ? '모든 항목을 천천히 읽어 주세요' + prog() : !readBottom ? '끝까지 내려서 모두 읽어 주세요' : '내용 확인했어요';
+  const gateLabel = () => remain() > 0 && allRead() ? '카드를 읽는 중… ' + remain() + '초' + prog() : !allRead() ? '항목마다 ' + NEED + '초씩 천천히 읽어 주세요' + prog() : !readBottom ? '끝까지 내려서 모두 읽어 주세요' : '내용 확인했어요';
   const gateOk = () => remain() <= 0 && readBottom && allRead();
-  const setGate = b => { b.innerHTML = gateLabel(); b.disabled = remain() > 0; b.classList.toggle('wait', !gateOk()); };
-  const paintRead = () => secs_().forEach(el => el.classList.toggle('read', !!readSet[el.dataset.sec]));
+  const setGate = b => { b.innerHTML = gateLabel(); b.disabled = remain() > 0 && allRead(); b.classList.toggle('wait', !gateOk()); };
+  const paintRead = () => {
+    secs_().forEach(el => {
+      const k = el.dataset.sec, done = !!readSet[k], cur = k === curSec;
+      el.classList.toggle('read', done); el.classList.toggle('cur', cur && !done);
+      const cd = el.querySelector('.ch .cd');
+      if (cd) cd.textContent = done ? '' : cur ? '읽는 중 ' + Math.max(1, Math.ceil(NEED - (dwell[k] || 0))) + '초' : (dwell[k] ? '남은 ' + Math.max(1, Math.ceil(NEED - dwell[k])) + '초' : '');
+    });
+    const rb = document.getElementById('rbar');
+    if (rb) {
+      const curEl = curSec && secs_().find(x => x.dataset.sec === curSec);
+      const txt = allRead() ? '모든 항목을 읽었어요' : curEl ? curSec + '. ' + curEl.querySelector('.ch .t').textContent + ' · 읽는 중 ' + Math.max(1, Math.ceil(NEED - (dwell[curSec] || 0))) + '초' : '아래로 내리면서 한 항목씩 읽어 주세요';
+      rb.innerHTML = '<div class="rt"><b>' + nRead() + '/' + total() + '</b><span>' + esc(txt) + '</span></div><div class="rs">' +
+        secs_().map(el => { const k = el.dataset.sec; return '<button data-go="' + k + '" class="' + (readSet[k] ? 'ok' : k === curSec ? 'on' : '') + '" aria-label="' + k + '번 항목으로 이동' + (readSet[k] ? ' (읽음)' : '') + '"><i></i></button>'; }).join('') + '</div>';
+    }
+  };
   if (window.__secTimer) clearInterval(window.__secTimer);
+  let saveTick = 0;
   window.__secTimer = setInterval(() => {
     const b = document.getElementById('cf');
     if (!b || !document.body.contains(b)) { clearInterval(window.__secTimer); return; }
+    if (document.hidden) return;
     const vh = window.innerHeight - 90;
-    let changed = false;
-    secs_().forEach(el => {
-      const k = el.dataset.sec; if (readSet[k]) return;
+    // 화면에 충분히 보이는 항목 중 가장 위에 있는 안 읽은 항목 하나만 시간을 세요
+    curSec = null;
+    for (const el of secs_()) {
+      const k = el.dataset.sec; if (readSet[k]) continue;
       const rc = el.getBoundingClientRect();
       const vis = Math.max(0, Math.min(rc.bottom, vh) - Math.max(rc.top, 0));
-      if (vis >= Math.min(rc.height * 0.6, vh * 0.6)) {
-        dwell[k] = (dwell[k] || 0) + 0.4;
-        const need = Math.min(1.2 + rc.height / 500, 4);   // 긴 구획은 조금 더 오래
-        if (dwell[k] >= need) { readSet[k] = true; changed = true; }
-      }
-    });
-    if (changed) { store.set(rkey, JSON.stringify(readSet)); paintRead(); setGate(b); }
-  }, 400);
+      if (vis >= Math.min(rc.height * 0.6, vh * 0.5)) { curSec = k; break; }
+    }
+    let changed = false;
+    if (curSec) {
+      dwell[curSec] = (dwell[curSec] || 0) + 0.5;
+      if (dwell[curSec] >= NEED) { readSet[curSec] = true; changed = true; store.set(rkey, JSON.stringify(readSet)); }
+      if (changed || ++saveTick % 6 === 0) store.set(rkey + '_t', JSON.stringify(dwell));
+    }
+    paintRead();
+    if (changed) setGate(b);
+  }, 500);
   if (window.__readTimer) clearInterval(window.__readTimer);
   window.__readTimer = setInterval(() => {
     const b = document.getElementById('cf');
@@ -512,9 +557,12 @@ function drawStaffCard(id, r, stale){
       else if (at.arriveAt) bottom = '<div class="done">현장 도착 · ' + esc(hm(at.arriveAt)) + '</div>';
       else bottom = '<div class="done">확인·체크 완료' + (checkedDone && r.log && r.log.checkAt ? ' · ' + esc(hm(r.log.checkAt)) : '') + '</div>';
     }
-    $app.innerHTML = demoBar() + '<div class="wrap">' + cardHtml(c, { mine: true, myRole: r.myRole, back: '#/my', eventId: id }) + ts + ckHtml + attHtml + '</div>' +
+    const showBar = assigned && !confirmed && !r.started;
+    $app.innerHTML = demoBar() + '<div class="wrap">' + cardHtml(c, { mine: true, myRole: r.myRole, back: '#/my', eventId: id }).replace('<!--RBAR-->', showBar ? '<div class="rbar" id="rbar"></div>' : '') + ts + ckHtml + attHtml + '</div>' +
       (bottom ? '<div class="bottom"><div class="in">' + bottom + '</div></div>' : '');
     if (document.getElementById('cf')) { paintRead(); setGate(document.getElementById('cf')); }
+    const rbar = document.getElementById('rbar');
+    if (rbar) rbar.onclick = e => { const g = e.target.closest('[data-go]'); if (!g) return; const el = secs_().find(x => x.dataset.sec === g.dataset.go); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     document.querySelectorAll('[data-ck]').forEach(el => el.onchange = () => { got[el.dataset.ck] = el.checked; const y = window.scrollY; draw(); window.scrollTo(0, y); });
     const go = (elId, fn) => { const b = document.getElementById(elId); if (b) b.onclick = async () => { b.disabled = true; try { await fn(); } catch(e){ b.disabled = false; toast(e.message); } }; };
     setTimeout(onScroll, 300);   // 카드가 짧아서 스크롤할 게 없으면 바로 통과
@@ -551,7 +599,7 @@ function cardHtml(c, o){
   const s = [];
   let n = 0;
   // 구획 머리: 번호 + 제목 (직원 화면에서는 읽으면 ✓가 붙어요)
-  const head = (title, right) => '<div class="ch"><span class="no">' + (++n) + '</span><span class="t">' + title + '</span><span class="rd">✓ 읽음</span>' + (right || '') + '</div>';
+  const head = (title, right) => '<div class="ch"><span class="no">' + (++n) + '</span><span class="t">' + title + '</span><span class="cd"></span><span class="rd">✓ 읽음</span>' + (right || '') + '</div>';
   const sec = (title, body, right, cls) => { const h = head(title, right); return '<section class="sec cs' + (cls ? ' ' + cls : '') + '" data-sec="' + n + '">' + h + body + '</section>'; };
   // 항목: 왼쪽 이름 · 오른쪽 내용 (한 줄씩 끊어서 읽기 쉽게)
   const kv = items => '<div class="kv">' + items.filter(x => has(x[1])).map(x => '<div class="k">' + esc(x[0]) + '</div><div class="v pre' + (x[2] ? ' ' + x[2] : '') + '">' + esc(x[1]) + '</div>').join('') + '</div>';
@@ -566,6 +614,7 @@ function cardHtml(c, o){
       (has(c.opTime) ? '<div class="chip"><small>축의대 운영</small><b>' + esc(c.opTime) + '</b></div>' : '') + '</div>' : '') +
     '</div>');
 
+  s.push('<!--RBAR-->');
   // 오늘 꼭 기억할 것 (요약)
   const rules = lines(T.rules).concat(lines(c.extra));
   const parsed = rules.map(l => { const m = /^(불가|안내|주의)\s*[:：]\s*(.*)$/.exec(l); return m ? { k: m[1], t: m[2] } : { k: '이 예식', t: l }; });
@@ -752,7 +801,7 @@ async function renderAdminList(){
   await swr('admin', () => api('adminList'), drawAdminList);
 }
 function drawAdminList(r, stale){
-  if (!stale) clearBadge();
+  if (!stale) { clearBadge(); setTimeout(() => prefetch(r.events.filter(e => !e.started).slice(0, 5).map(e => e.id), 'adminCard', id => 'adm:' + id), 300); }
   window.__roles = r.roles || ROLE_LIST_DEFAULT;
   let lastDate = '';
   const rows = r.events.map(e => {
@@ -789,8 +838,19 @@ function drawGuests(r){
     '<button class="btn sm line" style="width:auto" onclick="resetGuest(\'' + esc(g.code) + '\', this)">링크 새로 만들기</button></div></div>').join('');
   $app.innerHTML = demoBar() + '<div class="wrap"><div class="top"><div class="bar"><a class="back" href="#/">‹ 예식 관리</a></div><h1>고객 하객 명단</h1><div class="sub">축의대 일정에 새 계약자가 들어오면 10분 안에 자동으로 만들어져요' + (r.start ? ' · ' + esc(r.start) + ' 이후 계약' : '') + '</div></div>' +
     '<div class="sec"><button class="btn" id="gMake">지금 만들기</button><div class="tiny muted" style="margin-top:6px">방금 일정에 적은 계약자를 바로 만들어요' + (r.folder ? ' · <a href="' + esc(r.folder) + '" target="_blank" rel="noopener">드라이브 폴더 열기</a>' : '') + '</div></div>' +
+    '<div class="sec"><h2>직접 만들기</h2><div class="tiny muted" style="margin-bottom:8px">일정 시트에 아직 안 적은 계약자나 테스트용으로 바로 만들어요</div>' +
+    '<label class="f"><span>계약자 성함</span><input class="i" id="gcName" placeholder="예: 김민준" maxlength="30"></label>' +
+    '<label class="f"><span>예식일시 (선택)</span><input class="i" id="gcWhen" placeholder="예: 27.03.13 토 12시30분" maxlength="40"></label>' +
+    '<button class="btn line" id="gCreate">링크 만들기</button></div>' +
     (rows ? '<div class="list" style="gap:8px">' + rows + '</div>' : '<div class="center">아직 만든 하객 명단이 없어요</div>') +
     '</div>' + navBar('admin');
+  document.getElementById('gCreate').onclick = async e => {
+    const b = e.target, name = document.getElementById('gcName').value.trim(), when = document.getElementById('gcWhen').value.trim();
+    if (!name) { toast('계약자 성함을 넣어 주세요'); return; }
+    b.disabled = true; b.textContent = '만드는 중…';
+    try { const x = await api('guestCreate', { name, when }); cacheSet('guests', x); toast(name + ' 님 하객 명단을 만들었어요'); drawGuests(x); }
+    catch(err){ toast(err.message); b.disabled = false; b.textContent = '링크 만들기'; }
+  };
   document.getElementById('gMake').onclick = async e => {
     const b = e.target; b.disabled = true; b.textContent = '만드는 중…';
     try { const x = await api('guestMake'); cacheSet('guests', x); toast(x.made.length ? x.made.join(', ') + ' 님 하객 명단을 만들었어요' : '새로 만들 계약자가 없어요'); drawGuests(x); }
@@ -1065,15 +1125,22 @@ async function renderReport(id){
   loading();
   const r = await api('reportForm', { id });
   const ev = r.event, ans = Object.assign({}, r.answers);
+  // 「일부 있음(직접 입력)」 같은 보기: 고르면 아래 칸에 내용을 적어요 → "일부 있음: 고무줄만"
+  const base = o => String(o).replace(/\s*\(직접\s*입력\)\s*$/, '').trim();
+  const free = o => /\(직접\s*입력\)\s*$/.test(String(o));
+  const detail = {};
+  r.questions.forEach(q => { if (q.type !== 'choice') return; const v = String(ans[q.id] || ''); q.options.filter(free).forEach(o => { const b = base(o); if (v.indexOf(b + ':') === 0) { ans[q.id] = b; detail[q.id] = v.slice(b.length + 1).trim(); } }); });
+  const isFreePick = q => q.type === 'choice' && q.options.some(o => free(o) && base(o) === ans[q.id]);
   const draw = () => {
     const qs = r.questions.map(q => {
       let body;
-      if (q.type === 'choice') body = '<div class="opts">' + q.options.map(o => '<button type="button" class="' + (ans[q.id] === o ? 'on' : '') + '" data-q="' + esc(q.id) + '" data-v="' + esc(o) + '">' + esc(o) + '</button>').join('') + '</div>';
+      if (q.type === 'choice') body = '<div class="opts">' + q.options.map(o => '<button type="button" class="' + (ans[q.id] === base(o) ? 'on' : '') + '" data-q="' + esc(q.id) + '" data-v="' + esc(base(o)) + '">' + esc(base(o)) + (free(o) ? ' ✎' : '') + '</button>').join('') + '</div>' +
+        (isFreePick(q) ? '<input class="i" data-d="' + esc(q.id) + '" style="margin-top:8px" placeholder="어떤 게 있는지 적어 주세요 (예: 고무줄·봉투만 있음)" value="' + esc(detail[q.id] || '') + '">' : '');
       else if (q.type === 'star') body = '<div class="stars">' + [1,2,3,4,5].map(n => '<button type="button" class="' + ((+ans[q.id] || 0) >= n ? 'on' : '') + '" data-q="' + esc(q.id) + '" data-v="' + n + '" aria-label="' + n + '점">★</button>').join('') + '</div>';
       else body = '<textarea class="i" data-t="' + esc(q.id) + '" placeholder="예: 거치대는 기둥 옆에만 설치 가능, 리본은 우리가 정리">' + esc(ans[q.id] || '') + '</textarea>';
       return '<div class="qcard"><div class="q">' + esc(q.q) + (q.required ? '<span class="req">*</span>' : ' <span class="tiny muted">(선택)</span>') + '</div>' + body + '</div>';
     }).join('');
-    const missing = r.questions.filter(q => q.required && !ans[q.id]).length;
+    const missing = r.questions.filter(q => (q.required && !ans[q.id]) || (isFreePick(q) && !String(detail[q.id] || '').trim())).length;
     $app.innerHTML = demoBar() + '<div class="wrap"><div class="top"><div class="bar"><a class="back" href="#/my">‹ 내 예식</a>' + (r.submittedAt ? '<span class="pill ok">제출함 · ' + esc(hm(r.submittedAt)) + '</span>' : '<span class="pill w">마무리 전</span>') + '</div>' +
       '<h1>예식장 정보 입력</h1><div class="sub">' + esc(md(ev.date, ev.day)) + ' ' + esc(ev.time) + ' · ' + esc(ev.place) + '</div>' +
       '<div class="small" style="margin-top:6px">담당자가 오늘 본 그대로 골라 주세요. 다음에 이 예식장에 가는 팀이 미리 보고 준비해요.</div></div>' +
@@ -1081,12 +1148,17 @@ async function renderReport(id){
       (r.started ? '<div class="bottom"><div class="in"><button class="btn" id="rs">' + (missing ? '필수 ' + missing + '개 남았어요' : (r.submittedAt ? '수정해서 다시 제출' : '제출하고 마무리')) + '</button></div></div>' : '');
     document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const q = b.dataset.q, v = b.dataset.v; ans[q] = ans[q] === v || String(ans[q]) === v ? '' : (isNaN(+v) || b.closest('.opts') ? v : +v); const y = window.scrollY; draw(); window.scrollTo(0, y); });
     document.querySelectorAll('[data-t]').forEach(t => t.oninput = () => { ans[t.dataset.t] = t.value; });
+    document.querySelectorAll('[data-d]').forEach(t => t.oninput = () => { detail[t.dataset.d] = t.value; const b = document.getElementById('rs'); if (b) { const m = r.questions.filter(q => (q.required && !ans[q.id]) || (isFreePick(q) && !String(detail[q.id] || '').trim())).length; b.textContent = m ? '필수 ' + m + '개 남았어요' : (r.submittedAt ? '수정해서 다시 제출' : '제출하고 마무리'); } });
     const b = document.getElementById('rs');
     if (b) b.onclick = async () => {
       const miss = r.questions.find(q => q.required && !ans[q.id]);
       if (miss) { toast('「' + miss.q + '」을(를) 골라 주세요'); return; }
+      const missD = r.questions.find(q => isFreePick(q) && !String(detail[q.id] || '').trim());
+      if (missD) { toast('「' + missD.q + '」에서 어떤 게 있는지 적어 주세요'); const el = document.querySelector('[data-d="' + missD.id + '"]'); if (el) el.focus(); return; }
+      const out = Object.assign({}, ans);
+      r.questions.forEach(q => { if (isFreePick(q)) out[q.id] = ans[q.id] + ': ' + String(detail[q.id]).trim(); });
       b.disabled = true;
-      try { const x = await api('submitReport', { id, answers: ans }); toast('제출했어요 · 이 예식 마무리 완료!'); location.hash = '#/my'; }
+      try { const x = await api('submitReport', { id, answers: out }); toast('제출했어요 · 이 예식 마무리 완료!'); location.hash = '#/my'; }
       catch(e){ toast(e.message); b.disabled = false; }
     };
   };
