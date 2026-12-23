@@ -108,6 +108,7 @@ body.stale::before{content:"";position:fixed;top:0;left:0;right:0;height:3px;z-i
 .alert{background:var(--soft);border:1px solid var(--softLine);border-radius:10px;padding:10px 12px;font-weight:700;color:var(--accentDark);margin-bottom:6px}
 .note{background:#faf6f7;border-radius:10px;padding:10px 12px;margin-bottom:10px}.note.blue{background:var(--blueBg)}
 .note .nt{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:2px}.note.blue .nt{color:var(--blue)}
+.smode{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--accent);color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:10px}.smode small{font-size:12px;opacity:.9}.smode b{font-size:20px}.pkt{font-weight:700;margin:12px 0 6px}.vid.fold{margin:0 0 10px;border-color:var(--softLine);background:var(--soft)}
 .vid{display:flex;gap:10px;align-items:center;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:6px 12px;text-decoration:none;color:var(--ink);margin-top:6px}.vid .pl{font-size:18px;color:var(--accent)}
 .rg{border-radius:12px;padding:10px 12px;margin-top:10px}.rg:first-child{margin-top:0}
 .rg .rgt{font-size:13px;font-weight:700;margin-bottom:4px}
@@ -653,11 +654,13 @@ function cardHtml(c, o){
 
   // 축의금 정산
   if (has(c.settleMode) || has(c.settleNote)) {
+    const pk = lines(T.pack).concat(lines(T.packEnd));
     s.push(sec('축의금 정산',
+      (has(c.settleMode) ? '<div class="smode"><small>정산 방식</small><b>' + esc(c.settleMode) + '</b></div>' : '') +
       (dbl ? '<div class="alert">' + esc(T.double) + '</div>' : '') +
+      (pk.length ? '<div class="pkt">축의금 포장 순서</div><div class="steps">' + pk.map((l, i) => '<div class="st"><span class="sn">' + (i + 1) + '</span><span>' + hl(l) + '</span></div>').join('') + '</div>' : '') +
       kv([['장부', c.ledger], ['밀봉', c.seal], ['특이사항', c.settleNote, 'strong']]) +
-      ((T.denomVideo || []).length ? '<div style="margin-top:12px">' + T.denomVideo.map(v => '<a class="vid" href="' + esc(v.url) + '" target="_blank" rel="noopener"><span class="pl">▶</span><span style="flex:1">' + esc(v.name) + '</span><span class="tiny" style="color:var(--accent)">영상 보기</span></a>').join('') + '</div>' : ''),
-      has(c.settleMode) ? '<span class="pill acc">' + esc(c.settleMode) + '</span>' : ''));
+      ((T.denomVideo || []).length ? '<div style="margin-top:12px">' + T.denomVideo.map(v => '<a class="vid" href="' + esc(v.url) + '" target="_blank" rel="noopener"><span class="pl">▶</span><span style="flex:1">' + esc(v.name) + '</span><span class="tiny" style="color:var(--accent)">영상 보기</span></a>').join('') + '</div>' : '')));
   }
 
   const tk = [['신부측 식권', c.ticketBride, 'strong'], ['신랑측 식권', c.ticketGroom, 'strong'], ['봉투당 배부', c.ticketPerEnv], ['배부 방식', c.ticketDist], ['소인 기준', c.ticketKid], ['식권 전달', c.ticketHandover], ['추가 수령', c.ticketExtra], ['사전 작업', c.ticketPrep], ['기타', c.ticket]];
@@ -707,7 +710,8 @@ function cardHtml(c, o){
   }
 
   const cl = lines(T.closing);
-  if (cl.length || has(c.readyBagPw)) s.push(sec('촬영 · 마감', '<div class="steps">' + cl.map((l, i) => '<div class="st"><span class="sn">' + (i + 1) + '</span><span>' + esc(l) + '</span></div>').join('') + '</div>' +
+  const folder = /^https?:\/\//.test(String(c.driveFolder || '').trim()) ? String(c.driveFolder).trim() : '';
+  if (cl.length || has(c.readyBagPw) || folder) s.push(sec('촬영 · 마감', (folder ? '<a class="vid fold" href="' + esc(folder) + '" target="_blank" rel="noopener"><span class="pl">📁</span><span style="flex:1"><b>고객 폴더</b><div class="tiny muted">영상·엑셀 장부는 여기에 올려 주세요</div></span><span class="tiny" style="color:var(--accent);font-weight:700">열기</span></a>' : '') + '<div class="steps">' + cl.map((l, i) => '<div class="st"><span class="sn">' + (i + 1) + '</span><span>' + esc(l) + '</span></div>').join('') + '</div>' +
     (has(c.readyBagPw) ? '<div class="kv wide" style="margin-top:8px"><div class="k">레디백 비밀번호</div><div class="v"><b>' + esc(c.readyBagPw) + '</b></div></div>' : '')));
 
   const files = (has(c.checklistPdf) ? ['축의대 체크리스트 원본 (고객 작성) | ' + c.checklistPdf] : []).concat(lines(c.files), lines(T.files)).map(l => { const i = l.indexOf('|'); return i < 0 ? {} : { n: l.slice(0, i).trim(), u: l.slice(i + 1).trim() }; }).filter(f => f.n && /^https?:\/\//.test(f.u || ''));
@@ -905,7 +909,7 @@ const FIELDS = [
   ['고객 요청사항', [['kakao', '카톡에서 확인한 내용', '카톡 대화에서 확인한 요청을 적어 주세요', 'ta'], ['formNote', '고객 특이사항 (체크리스트)', '', 'ta'], ['bagGirl', '가방순이'], ['gift', '답례품'], ['parents', '혼주 성함'], ['relation', '관계 설정'], ['filming', '축의대 촬영'], ['lobbyCam', '로비 카메라'], ['parkingReg', '업체 주차 등록'], ['notice', '축의대 안내문']]],
   ['연락처 · 계좌', [['contacts', '연락처 (한 줄에 하나, "이름: 번호")', '', 'ta'], ['accounts', '이체 확인용 계좌', '', 'ta']]],
   ['예식장 안내', [['bride', '신부 대기실'], ['banquet', '연회장'], ['meal', '식사 시간'], ['atm', 'ATM'], ['parking', '주차 (방식 · 위치 · 무료 시간)'], ['readyBagPw', '레디백 비밀번호']]],
-  ['이 예식만', [['extra', '추가 응대 원칙 (한 줄에 하나, "불가: …" 또는 "안내: …")', '', 'ta'], ['files', '첨부 링크 (한 줄에 "이름 | https://…")', '', 'ta']]],
+  ['이 예식만', [['driveFolder', '고객 구글 드라이브 폴더 링크 (직원이 영상·엑셀을 올리는 곳)', 'https://drive.google.com/drive/folders/…'], ['extra', '추가 응대 원칙 (한 줄에 하나, "불가: …" 또는 "안내: …")', '', 'ta'], ['files', '첨부 링크 (한 줄에 "이름 | https://…")', '', 'ta']]],
   ['관리자만 보는 칸', [['customer', '계약자'], ['couple', '신랑·신부 연락처', '', 'ta'], ['tickets', '식권 구매'], ['guestStaff', '하객 대행'], ['transferList', '사전 계좌이체 명단'], ['adminMemo', '관리자 메모', '', 'ta']]]
 ];
 let ADM = null;
@@ -1232,7 +1236,7 @@ async function renderTemplate(){
   loading();
   const r = await api('getTemplate');
   const keys = Object.keys(r.template);
-  const help = { '응대 원칙': '한 줄에 하나씩. "불가: …"는 빨간 「절대 불가」, "안내: …"는 파란 「응대 방법」으로 보여요', '공통 첨부': '한 줄에 "이름 | https://링크"', '이중 확인 문구': '미개봉이 아닌 예식에 자동으로 들어가요', '권종별 정리 영상': '「권종별 정리」 예식 카드의 축의금 정산 칸에만 보여요 · "이름 | 유튜브 링크"', '홈 자료': '직원 앱 첫 화면 아래 「자료실」 링크 · 한 줄에 "이름 | 링크" (PDF는 아래 「홈 필수 자료」에 올리세요)' };
+  const help = { '응대 원칙': '한 줄에 하나씩. "불가: …"는 빨간 「절대 불가」, "안내: …"는 파란 「응대 방법」으로 보여요', '공통 첨부': '한 줄에 "이름 | https://링크"', '이중 확인 문구': '미개봉이 아닌 예식에 자동으로 들어가요', '포장 · 권종별 정리': '「권종별 정리」 예식의 축의금 정산 칸에 순서대로 보여요 · 한 줄에 한 단계', '포장 · 밀봉 후 기입': '「밀봉 후 기입」 예식의 축의금 정산 칸에 순서대로 보여요 · 한 줄에 한 단계', '포장 · 마무리': '위 두 방식 모두 포장 순서 맨 끝에 붙어요 (미개봉은 제외)', '권종별 정리 영상': '「권종별 정리」 예식 카드의 축의금 정산 칸에만 보여요 · "이름 | 유튜브 링크"', '홈 자료': '직원 앱 첫 화면 아래 「자료실」 링크 · 한 줄에 "이름 | 링크" (PDF는 아래 「홈 필수 자료」에 올리세요)' };
   $app.innerHTML = demoBar() + '<div class="wrap"><div class="top"><div class="bar"><span>[Wedding Desk] 관리자</span></div><h1>공통 내용</h1><div class="sub">모든 예식 카드에 자동으로 들어가요</div></div>' +
     '<div class="sec">' + keys.map(k => '<label class="f"><span>' + esc(k) + (help[k] ? ' · ' + esc(help[k]) : '') + '</span><textarea class="i" data-t="' + esc(k) + '" style="min-height:' + (k.length < 8 && r.template[k].split('\n').length < 2 ? 56 : 120) + 'px">' + esc(r.template[k]) + '</textarea></label>').join('') + '</div>' +
     '<div class="sec"><button class="btn" id="ts">저장</button></div>' +
