@@ -108,6 +108,7 @@ body.stale::before{content:"";position:fixed;top:0;left:0;right:0;height:3px;z-i
 .alert{background:var(--soft);border:1px solid var(--softLine);border-radius:10px;padding:10px 12px;font-weight:700;color:var(--accentDark);margin-bottom:6px}
 .note{background:#faf6f7;border-radius:10px;padding:10px 12px;margin-bottom:10px}.note.blue{background:var(--blueBg)}
 .note .nt{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:2px}.note.blue .nt{color:var(--blue)}
+.kbar{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#fff4d6;border-bottom:1px solid #f0d58a;padding:10px 14px;font-size:14px}.kbar .btn{width:auto;padding:8px 14px;font-size:14px;flex:none}
 .smode{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--accent);color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:10px}.smode small{font-size:12px;opacity:.9}.smode b{font-size:20px}.pkt{font-weight:700;margin:12px 0 6px}.vid.fold{margin:0 0 10px;border-color:var(--softLine);background:var(--soft)}
 .vid{display:flex;gap:10px;align-items:center;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:6px 12px;text-decoration:none;color:var(--ink);margin-top:6px}.vid .pl{font-size:18px;color:var(--accent)}
 .rg{border-radius:12px;padding:10px 12px;margin-top:10px}.rg:first-child{margin-top:0}
@@ -242,11 +243,14 @@ function telify(text){
 function lines(t){ return String(t||'').split(/\n/).map(s => s.trim()).filter(Boolean); }
 function toast(msg){ const d = document.createElement('div'); d.className='toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
 function loading(msg){ $app.innerHTML = demoBar() + '<div class="center">' + esc(msg || '불러오는 중…') + '</div>'; }
-function demoBar(){ return window.WD_DEMO ? '<div class="demo">체험 모드 · 예시 데이터예요 (실제 저장 안 됨)</div>' : ''; }
+function demoBar(){ return kakaoBar() + (window.WD_DEMO ? '<div class="demo">체험 모드 · 예시 데이터예요 (실제 저장 안 됨)</div>' : ''); }
 function errBox(e){ return '<div class="sec"><div class="err">' + esc(e.message || e) + '</div><button class="btn line" style="margin-top:10px" onclick="render()">다시 시도</button></div>'; }
 async function copy(text){ try { await navigator.clipboard.writeText(text); toast('복사했어요'); } catch(e){ prompt('아래 문구를 길게 눌러 복사하세요', text); } }
 
 /* ── 알림 (푸시) ── */
+const isKakaoInApp = /KAKAOTALK/i.test(navigator.userAgent);
+function openOutside(){ location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href.split('#')[0]); }
+function kakaoBar(){ return isKakaoInApp ? '<div class="kbar"><div><b>카카오톡 안에서 열려 있어요</b><div class="tiny">여기서는 알림 받기와 홈 화면 설치가 안 돼요</div></div><button class="btn" onclick="openOutside()">' + (isIOS ? 'Safari로 열기' : '크롬으로 열기') + '</button></div>' : ''; }
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 const pushConfigured = () => !!(CFG.FIREBASE && CFG.FIREBASE.apiKey && CFG.VAPID_KEY);
@@ -291,16 +295,20 @@ function pushBanner(){
   // 이미 이 휴대폰에서 알림을 허용했으면 다시 묻지 않고 조용히 등록
   if (!window.WD_DEMO && pushSupported() && Notification.permission === 'granted' && !(isIOS && !isStandalone())) { refreshPush(); return ''; }
   let body;
-  if (!window.WD_DEMO && isIOS && !isStandalone()) body = '<div class="small">아이폰은 <b>홈 화면에 추가한 앱</b>에서만 알림을 받을 수 있어요.<br>Safari 아래 <b>공유 버튼 → 홈 화면에 추가</b> → 홈 화면의 웨딩데스크 앱을 열고 여기서 「알림 받기」를 눌러 주세요.</div>';
+  if (!window.WD_DEMO && isKakaoInApp) body = '<div class="small">카카오톡 안에서는 알림을 받을 수 없어요.<br>아래 버튼으로 ' + (isIOS ? 'Safari' : '크롬') + '에서 열고 홈 화면에 추가한 뒤 알림을 켜 주세요.</div><button class="btn" style="margin-top:10px" onclick="openOutside()">' + (isIOS ? 'Safari로 열기' : '크롬으로 열기') + '</button>';
+  else if (!window.WD_DEMO && isIOS && !isStandalone()) body = '<div class="small">아이폰은 <b>홈 화면에 추가한 앱</b>에서만 알림을 받을 수 있어요.<br>Safari 아래 <b>공유 버튼 → 홈 화면에 추가</b> → 홈 화면의 웨딩데스크 앱을 열고 여기서 「알림 받기」를 눌러 주세요.</div>';
   else if (!window.WD_DEMO && !pushSupported()) body = '<div class="small">이 브라우저는 알림을 지원하지 않아요. 아이폰은 iOS 16.4 이상, 갤럭시는 크롬이나 삼성 인터넷으로 열어 주세요.</div>';
   else if (!window.WD_DEMO && Notification.permission === 'denied') body = '<div class="small">알림이 차단돼 있어요.<br>갤럭시: 주소창 왼쪽 아이콘 → 권한 → 알림 허용 (앱이면 설정 → 애플리케이션 → 웨딩데스크 → 알림)<br>아이폰: 설정 → 알림 → 웨딩데스크 → 알림 허용</div>';
   else body = '<div class="small">예식 카드가 올라오거나 바뀌면 바로 알려 드려요.</div><button class="btn" style="margin-top:10px" onclick="turnOnPush(this)">알림 받기</button>';
   return '<div class="sec soft"><div class="lbl">🔔 알림 켜기</div>' + body + '</div>';
 }
+// 일부 브라우저(카카오톡 등 앱 안 브라우저)는 알림 허용 창을 띄우지 못하고 멈춰 있어요 → 시간 제한
+const withTimeout = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
 async function turnOnPush(b){
-  b.disabled = true;
-  try { await enablePush(true); toast(window.WD_DEMO ? '알림을 켰어요 (체험 모드라 실제 알림은 안 가요)' : '알림을 켰어요'); render(); }
-  catch(e){ toast(e.message); b.disabled = false; }
+  if (isKakaoInApp) { openOutside(); return; }
+  b.disabled = true; const old = b.innerHTML; b.innerHTML = '알림 켜는 중…';
+  try { await withTimeout(enablePush(true), 12000, isIOS ? '알림 허용 창이 뜨지 않았어요. 홈 화면에 추가한 앱에서 다시 눌러 주세요' : '알림 허용 창이 뜨지 않았어요. 휴대폰 설정 → 애플리케이션 → 웨딩데스크(없으면 Chrome) → 알림을 켜고 다시 눌러 주세요'); b.innerHTML = old; toast(window.WD_DEMO ? '알림을 켰어요 (체험 모드라 실제 알림은 안 가요)' : '알림을 켰어요'); render(); }
+  catch(e){ toast(e.message); b.disabled = false; b.innerHTML = old; }
 }
 // 앱 아이콘 빨간 숫자 (아이폰 홈 화면 앱·컴퓨터 크롬 앱에서 동작)
 // 앱 아이콘 빨간 숫자 = 아직 안 본 알림 수. 앱을 열면 지워져요.
@@ -425,7 +433,7 @@ function drawMyList(r, hd, stale){
     else if (e.changedSince) badge = '<span class="pill bad">변경됨 · 다시 확인</span>';
     else badge = '<span class="pill bad">확인 필요</span>';
     const att = (e.departAt || e.arriveAt) ? ' · 출발 ' + esc(e.departAt ? hm(e.departAt).split(' ')[1] : '—') + ' / 도착 ' + esc(e.arriveAt ? hm(e.arriveAt).split(' ')[1] : '—') : '';
-    const inner = '<div><div class="d">' + esc(md(e.date, e.day)) + ' ' + esc(e.time) + ' <span class="pill w" style="background:var(--soft)">' + dday(e.date) + '</span></div>' +
+    const inner = '<div><div class="d">' + esc(md(e.date, e.day)) + ' ' + esc(e.time) + cli(e) + ' <span class="pill w" style="background:var(--soft)">' + dday(e.date) + '</span></div>' +
       '<div class="p">' + esc(e.place) + (e.role ? ' · <b style="color:var(--accent)">' + esc(e.role) + '</b>' : '') + att + '</div></div>' + badge;
     return e.published ? '<a class="item" href="#/e/' + encodeURIComponent(e.id) + '">' + inner + '</a>' : '<div class="item" style="opacity:.7">' + inner + '</div>';
   };
@@ -435,7 +443,7 @@ function drawMyList(r, hd, stale){
     '<div class="top"><div class="bar"><span>[Wedding Desk] 내 예식</span><button class="back" onclick="logout()">로그아웃</button></div>' +
     '<h1>' + esc(ME.name) + '님</h1><div class="sub">배정된 예식과 예식 카드를 확인하세요</div></div>' + homeFilesHtml(hd.files) + pushBanner() +
     (todo.length ? '<div class="dhead" style="color:var(--bad)">마무리할 예식 · 예식장 정보를 입력해 주세요</div><div class="list" style="margin-top:8px">' + todo.map(e =>
-      '<a class="item" href="#/' + (e.published ? 'e' : 'r') + '/' + encodeURIComponent(e.id) + '" style="border-color:var(--softLine)"><div><div class="d">' + esc(md(e.date, e.day)) + ' ' + esc(e.time) + '</div><div class="p">' + esc(e.place) + '</div></div><span class="pill bad">정보 입력 필요</span></a>').join('') + '</div>' : '') +
+      '<a class="item" href="#/' + (e.published ? 'e' : 'r') + '/' + encodeURIComponent(e.id) + '" style="border-color:var(--softLine)"><div><div class="d">' + esc(md(e.date, e.day)) + ' ' + esc(e.time) + cli(e) + '</div><div class="p">' + esc(e.place) + '</div></div><span class="pill bad">정보 입력 필요</span></a>').join('') + '</div>' : '') +
     '<div class="dhead">오늘 · 다가오는 예식</div>' + (up ? '<div class="list" style="margin-top:8px">' + up + '</div>' : '<div class="center" style="padding:24px">다가오는 예식이 없어요</div>') +
     (past ? '<div class="dhead">지난 예식 · 2주 동안 다시 볼 수 있어요</div><div class="list" style="margin-top:8px">' + past + '</div>' : '') +
     '<p class="tiny muted" style="margin:16px">「준비 중」은 관리자가 예식 카드를 컨펌하면 열려요.</p>' +
@@ -460,7 +468,8 @@ function drawStaffCard(id, r, stale){
   // 최소 확인 시간: 서버 기준으로 처음 연 뒤 지난 시간을 빼고 남은 초
   const openedAt = Date.now();
   const already = r.log ? Math.max(0, secs(r.log.firstView, r.log.lastView) || 0) : 0;
-  const remain = () => Math.max(0, Math.ceil((r.minRead || 0) - already - (Date.now() - openedAt) / 1000));
+  // 카드 최소 시간: 이번에 연 시간과, 지금까지 항목을 읽은 시간(앱을 닫았다 열어도 남아 있음) 중 큰 쪽으로 계산
+  const remain = () => { let read = 0; try { Object.keys(dwell).forEach(k => { read += Number(dwell[k]) || 0; }); } catch (e) {} return Math.max(0, Math.ceil((r.minRead || 0) - Math.max(already + (Date.now() - openedAt) / 1000, read))); };
   let readBottom = false;
   // 항목별 읽음: 한 번에 한 항목씩, 화면에 secRead초(기본 15초) 이상 띄워 둬야 ✓ (모든 항목을 읽어야 확인 가능)
   const rkey = 'wd_read_' + id + '_' + (r.version || '');
@@ -638,14 +647,15 @@ function cardHtml(c, o){
   const head = (title, right) => '<div class="ch"><span class="no">' + (++n) + '</span><span class="t">' + title + '</span><span class="cd"></span><span class="rd">✓ 읽음</span>' + (right || '') + '</div>';
   // 구획은 먼저 모아 두고, 마지막에 「출발 전 → 현장 도착 → 축의대 운영 → 마감」 순서로 번호를 붙여요
   const sec = (title, body, right, cls) => ({ title, body, right, cls });
-  const render = x => { const h = head(x.title, x.right); return '<section class="sec cs' + (x.cls ? ' ' + x.cls : '') + '" data-sec="' + n + '">' + h + x.body + '</section>'; };
+  // noread: 읽기 시간을 세지 않는 항목 (첨부 파일)
+  const render = x => { const h = head(x.title, x.right); return /\bnoread\b/.test(x.cls || '') ? '<section class="sec ' + x.cls + '">' + h + x.body + '</section>' : '<section class="sec cs' + (x.cls ? ' ' + x.cls : '') + '" data-sec="' + n + '">' + h + x.body + '</section>'; };
   // 시간·장수·층 같은 숫자는 굵게 (훑어볼 때 눈에 들어오게)
   const hl = t => esc(t).replace(/(\d{1,2}:\d{2}(?:\s*[~\-]\s*\d{1,2}:\d{2})?|\d[\d,]*\s*(?:장|매|명|층|분|원|세|시)(?![가-힣]))/g, '<b class="hl">$1</b>');
   // 항목: 왼쪽 이름 · 오른쪽 내용 (한 줄씩 끊어서 읽기 쉽게)
   const kv = items => '<div class="kv">' + items.filter(x => has(x[1])).map(x => '<div class="k">' + esc(x[0]) + '</div><div class="v pre' + (x[2] ? ' ' + x[2] : '') + '">' + hl(x[1]) + '</div>').join('') + '</div>';
 
   s.push('<div class="top"><div class="bar">' + (o.back ? '<a class="back" href="' + o.back + '">‹ 목록</a>' : '<span>[Wedding Desk] 예식 카드</span>') + '<span class="pill w">' + dday(c.date) + '</span></div>' +
-    '<h1>' + esc(md(c.date, c.day)) + ' ' + esc(c.time) + ' 예식</h1><div class="sub">' + esc(c.venue) + '</div>' +
+    '<h1>' + esc(md(c.date, c.day)) + ' ' + esc(c.time) + ' 예식</h1><div class="sub">' + (c.client ? '계약자 <b>' + esc(c.client) + '님</b> · ' : '') + esc(c.venue) + '</div>' +
     '<div class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap">' + (has(c.transit) ? ICON.train + '<span>가까운 역: <b>' + esc(c.transit) + '</b></span> · ' : '') +
       '<a href="https://map.naver.com/p/search/' + encodeURIComponent(c.address || c.venue) + '" target="_blank" rel="noopener" style="color:var(--pinkInk);font-weight:700">지도 열기</a></div>' +
     (c.manager ? '<div class="small" style="margin-top:4px">담당: <b>' + esc(c.manager.label || '') + '</b></div>' : '') +
@@ -664,6 +674,7 @@ function cardHtml(c, o){
   if (o.mine) key.push(['내 역할', o.myRole || '역할 미정']);
   if (has(c.arrive) || has(c.gather)) key.push(['현장 도착', [c.arrive, c.gather].filter(has).join(' · ')]);
   if (has(c.settleMode)) key.push(['축의금 정산', c.settleMode + (dbl ? ' · 이중 확인 필수' : '')]);
+  if (has(c.ticketType)) key.push(['식권 종류', c.ticketType]);
   if (has(c.ticketBride) || has(c.ticketGroom)) key.push(['식권', [has(c.ticketBride) ? '신부측 ' + c.ticketBride : '', has(c.ticketGroom) ? '신랑측 ' + c.ticketGroom : ''].filter(has).join('\n')]);
   if (nNo) key.push(['절대 불가', nNo + '가지 · 아래 「응대 원칙」 꼭 확인']);
   if (key.length >= 2) s.push('<section class="sec soft keybox"><div class="kt">오늘 꼭 기억할 것</div>' + key.map(x => '<div class="ki"><span>' + esc(x[0]) + '</span><b class="pre">' + hl(x[1]) + '</b></div>').join('') + '</section>');
@@ -686,7 +697,7 @@ function cardHtml(c, o){
       ((T.denomVideo || []).length ? '<div style="margin-top:12px">' + T.denomVideo.map(v => '<a class="vid" href="' + esc(v.url) + '" target="_blank" rel="noopener"><span class="pl">▶</span><span style="flex:1">' + esc(v.name) + '</span><span class="tiny" style="color:var(--accent)">영상 보기</span></a>').join('') + '</div>' : '')));
   }
 
-  const tk = [['신부측 식권', c.ticketBride, 'strong'], ['신랑측 식권', c.ticketGroom, 'strong'], ['봉투당 배부', c.ticketPerEnv], ['배부 방식', c.ticketDist], ['소인 기준', c.ticketKid], ['식권 전달', c.ticketHandover], ['추가 수령', c.ticketExtra], ['사전 작업', c.ticketPrep], ['기타', c.ticket]];
+  const tk = [['식권 종류', c.ticketType, 'strong'], ['신부측 식권', c.ticketBride, 'strong'], ['신랑측 식권', c.ticketGroom, 'strong'], ['봉투당 배부', c.ticketPerEnv], ['배부 방식', c.ticketDist], ['소인 기준', c.ticketKid], ['식권 전달', c.ticketHandover], ['추가 수령', c.ticketExtra], ['사전 작업', c.ticketPrep], ['기타', c.ticket]];
   if (tk.some(x => has(x[1]))) s.push(sec('식권', kv(tk)));
 
   // 고객 요청사항
@@ -740,7 +751,7 @@ function cardHtml(c, o){
   const files = (has(c.checklistPdf) ? ['축의대 체크리스트 원본 (고객 작성) | ' + c.checklistPdf] : []).concat(lines(c.files), lines(T.files)).map(l => { const i = l.indexOf('|'); return i < 0 ? {} : { n: l.slice(0, i).trim(), u: l.slice(i + 1).trim() }; }).filter(f => f.n && /^https?:\/\//.test(f.u || ''));
   const ckRow = (c.hasChecklist && o.eventId) ? '<div style="display:flex;gap:8px;align-items:center;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:6px 8px 6px 12px">' + ICON.file + '<span style="flex:1">축의대 체크리스트 원본 (고객 작성)</span>' +
     '<a class="tel" href="#/c/' + encodeURIComponent(o.eventId) + '">보기</a><button class="tel" style="background:#fff;cursor:pointer;color:var(--accent)" onclick="dlChecklist(\'' + esc(o.eventId).replace(/'/g, "\\'") + '\', this)">PDF</button></div>' : '';
-  if (files.length || ckRow) s.push(sec('첨부 파일', '<div class="stack">' + ckRow + files.map(fileRow).join('') + '</div>', '', 'common'));
+  if (files.length || ckRow) s.push(sec('첨부 파일', '<div class="stack">' + ckRow + files.map(fileRow).join('') + '</div>', '', 'noread'));
   const PHASES = [
     ['출발 전', '역할과 준비물을 먼저 확인해요', ['역할 배치', '준비물 · 복장']],
     ['현장 도착', '도착해서 위치와 연락처를 확인해요', ['예식장 안내', '이 예식장 정보', '연락처']],
@@ -870,7 +881,7 @@ function drawAdminList(r, stale){
       : e.status === 'live'
       ? '<span class="pill ' + (e.done === e.teamCount ? 'ok' : 'bad') + '">확인 ' + e.done + '/' + e.teamCount + '</span>'
       : STATUS[e.status][0];
-    return head + '<a class="item" href="#/a/' + encodeURIComponent(e.id) + '"><div><div class="d">' + esc(md(e.date, e.day)) + ' ' + esc(e.time) + '</div>' +
+    return head + '<a class="item" href="#/a/' + encodeURIComponent(e.id) + '"><div><div class="d">' + esc(md(e.date, e.day)) + ' ' + esc(e.time) + cli(e) + '</div>' +
       '<div class="p">' + esc(e.place) + ' · ' + e.teamCount + '명' + (e.manager ? ' · 담당 <b>' + esc(e.manager.name || e.manager.code) + '(' + esc(e.manager.code) + ')</b>' : ' · <span style="color:var(--bad)">담당 미정</span>') + (e.arrive ? ' · 도착 ' + esc(e.arrive) : '') + (e.unknown && e.unknown.length ? ' · <span style="color:var(--bad)">명단에 없음: ' + esc(e.unknown.join(', ')) + '</span>' : '') + (e.dup ? '<div class="tiny" style="color:var(--bad);margin-top:2px">⚠ 일정 시트에 같은 코드가 ' + e.dup + '줄 있어요 · 아래쪽 줄로 표시 중 (다른 줄: ' + esc(e.dupOther) + ')</div>' : '') + '</div></div>' + st + '</a>';
   }).join('');
   const need = r.events.filter(e => !e.started && ['arrived', 'draft', 'changed', 'editing'].indexOf(e.status) >= 0).length;
@@ -926,8 +937,10 @@ async function resetGuest(code, btn){
 }
 
 /* ── 관리자: 예식 카드 ── */
+function cli(x){ return x && x.client ? ' · ' + esc(x.client) + '님' : ''; }
+const TICKET_TYPES = ['웨딩홀 제공', '고객 제공', '웨딩데스크 식권'];
 const FIELDS = [
-  ['기본 정보', [['venue', '예식장 (홀·층)'], ['address', '주소'], ['transit', '대중교통'], ['gather', '집합 장소 (도착 시간은 예식 75분 전으로 자동)', '예: 8층 축의대 앞'], ['opTime', '축의대 운영 시간'], ['coupleArrival', '신랑·신부 도착 시간'], ['hallPhone', '웨딩홀 연락처']]],
+  ['기본 정보', [['venue', '예식장 (홀·층)'], ['address', '주소'], ['transit', '대중교통'], ['arriveMin', '현장 도착 (예식 몇 분 전 · 비우면 기본 75분)', '75'], ['gather', '집합 장소', '예: 8층 축의대 앞'], ['opTime', '축의대 운영 시간'], ['coupleArrival', '신랑·신부 도착 시간'], ['hallPhone', '웨딩홀 연락처']]],
   ['식권', [['ticketBride', '신부측 식권 (장수)'], ['ticketGroom', '신랑측 식권 (장수)'], ['ticketPerEnv', '봉투당 배부'], ['ticketDist', '배부 방식'], ['ticketKid', '소인 기준'], ['ticketHandover', '식권 전달'], ['ticketExtra', '추가 수령 방식'], ['ticketPrep', '사전 작업 방식 (도장·서명·자체 제작 등)'], ['ticket', '기타 (고객마다 확인 후 적기)', '', 'ta']]],
   ['고객 요청사항', [['kakao', '카톡에서 확인한 내용', '카톡 대화에서 확인한 요청을 적어 주세요', 'ta'], ['formNote', '고객 특이사항 (체크리스트)', '', 'ta'], ['bagGirl', '가방순이'], ['gift', '답례품'], ['parents', '혼주 성함'], ['relation', '관계 설정'], ['filming', '축의대 촬영'], ['lobbyCam', '로비 카메라'], ['parkingReg', '업체 주차 등록'], ['notice', '축의대 안내문']]],
   ['연락처 · 계좌', [['contacts', '연락처 (한 줄에 하나, "이름: 번호")', '', 'ta'], ['accounts', '이체 확인용 계좌', '', 'ta']]],
@@ -958,7 +971,7 @@ function drawAdmin(){
   else stat = '<span class="pill ok">컨펌 완료 · 버전 ' + r.version + '</span>';
   const s = [];
   s.push('<div class="top"><div class="bar"><a class="back" href="#/">‹ 예식 목록</a>' + stat + '</div>' +
-    '<h1>' + esc(md(ev.date, ev.day)) + ' ' + esc(ev.time) + '</h1><div class="sub">' + esc(ev.place) + ' · ' + ev.staff.length + '명 배정' + (ev.arrive ? ' · 현장 도착 ' + esc(ev.arrive) : '') + '</div>' +
+    '<h1>' + esc(md(ev.date, ev.day)) + ' ' + esc(ev.time) + cli(ev) + '</h1><div class="sub">' + esc(ev.place) + ' · ' + ev.staff.length + '명 배정' + (ev.arrive ? ' · 현장 도착 ' + esc(ev.arrive) + ' (' + (ev.arriveMin || 75) + '분 전)' : '') + '</div>' +
     '<div class="small" style="margin-top:4px">' + (r.manager ? '담당: <b>' + esc(r.manager.rank && r.manager.rank !== '직원' ? r.manager.rank + ' ' : '') + esc(r.manager.name || '') + '(' + esc(r.manager.code) + ')</b>' : '<span style="color:var(--bad)">담당자 미정 · 일정 시트의 담당자를 확인해 주세요</span>') + '</div>' +
     (ev.unknown && ev.unknown.length ? '<div class="tiny" style="margin-top:4px">직원명단에 없는 이름: ' + esc(ev.unknown.join(', ')) + '</div>' : '') + '</div>');
 
@@ -1034,12 +1047,17 @@ function editHtml(){
     '<div class="small" style="margin-top:10px;border-radius:8px;padding:6px 10px;background:' + (mode && mode !== '미개봉' ? 'var(--soft)' : '#f6f3f4') + '">' + (mode && mode !== '미개봉' ? '<b>' + esc((r.preview && r.preview.template.double) || '이중 확인 필수') + '</b> <span class="muted">· 자동 포함</span>' : '미개봉은 이중 확인 문구가 들어가지 않아요') + '</div>' +
     field(['ledger', '축의금 확인 (수기장부 / 도장 날인)']) + field(['seal', '밀봉 방식']) + field(['settleNote', '특이사항 (관리자 입력)', '', 'ta']) + '</div>');
 
+  const tt = c.ticketType || '';
+  s.push('<div class="sec"><h2>식권 종류</h2><div class="tiny muted" style="margin-bottom:8px">이번 예식에서 쓰는 식권을 골라 주세요</div>' +
+    '<div class="seg" style="grid-template-columns:repeat(3,1fr)">' + TICKET_TYPES.map(m => '<button type="button" class="' + (tt === m ? 'on' : '') + '" data-tt="' + m + '">' + m + '</button>').join('') + '</div>' +
+    (tt ? '' : '<div class="small" style="margin-top:8px;color:var(--bad,#b42318)">아직 안 골랐어요</div>') + '</div>');
   FIELDS.forEach(([title, fs]) => s.push('<div class="sec"><h2>' + esc(title) + '</h2>' + fs.map(field).join('') + '</div>'));
   return s.join('');
 }
 function bindEdit(){
   document.querySelectorAll('[data-k]').forEach(el => el.oninput = () => { ADM.card[el.dataset.k] = el.value; markDirty(); });
   document.querySelectorAll('[data-role]').forEach(el => el.onchange = () => { ADM.card.roles = ADM.card.roles || {}; ADM.card.roles[el.dataset.role] = el.value; markDirty(); });
+  document.querySelectorAll('[data-tt]').forEach(el => el.onclick = () => { ADM.card.ticketType = ADM.card.ticketType === el.dataset.tt ? '' : el.dataset.tt; ADM.dirty = true; const y = window.scrollY; drawAdmin(); window.scrollTo(0, y); });
   document.querySelectorAll('[data-mode]').forEach(el => el.onclick = () => { ADM.card.settleMode = ADM.card.settleMode === el.dataset.mode ? '' : el.dataset.mode; ADM.dirty = true; const y = window.scrollY; drawAdmin(); window.scrollTo(0, y); });
 }
 function markDirty(){

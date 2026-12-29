@@ -1,6 +1,6 @@
 // 웨딩데스크 앱 · 서비스 워커 (화면 파일 캐시 + 푸시 알림)
 importScripts('config.js');
-const CACHE = 'wd-v12';
+const CACHE = 'wd-v17';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const CFG = self.WD_CONFIG || {};
 
